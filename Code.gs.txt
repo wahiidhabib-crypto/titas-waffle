@@ -8,6 +8,8 @@
  *    এটা নিজে একটা Google Sheet বানিয়ে নেবে।
  * 3) বামে Project Settings (gear icon) > Script Properties > Add:
  *      Property: OWNER_PIN    Value: আপনার গোপন PIN (কমপক্ষে ৬ সংখ্যা)
+ *      (ঐচ্ছিক) Property: CASHIER_PIN  Value: ক্যাশিয়ার প্যানেলের PIN
+ *      CASHIER_PIN না বসালে default ক্যাশিয়ার PIN হবে 123456 — বদলে নেওয়া ভালো।
  * 4) Deploy > New deployment > Web app
  *      Execute as: Me   |   Who has access: Anyone
  * 5) পাওয়া Web app URL-টা index.html-এর API_URL লাইনে বসান।
@@ -35,7 +37,9 @@ var HEADERS = {
   Sales:    ['ID', 'সময়', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'পেমেন্ট', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'লেনদেন নং', 'অর্ডারের ধরন', 'টেবিল নং'],
   Menu:     ['ID', 'নাম', 'ক্যাটাগরি', 'দাম (৳)', 'চালু আছে', 'বিবরণ', 'আইকন/ছবি', 'ক্রম'],
   Settings: ['Key', 'Value'],
-  Customers: ['মোবাইল', 'নাম', 'PIN হ্যাশ', 'Salt', 'তৈরি']
+  Customers: ['মোবাইল', 'নাম', 'PIN হ্যাশ', 'Salt', 'তৈরি'],
+  CashShift: ['ID', 'খোলার সময়', 'খুলেছেন', 'ক্যাশ ইন (৳)', 'বন্ধের সময়', 'বন্ধ করেছেন',
+              'ক্যাশ আউট গণনা (৳)', 'সিস্টেম আদায় ক্যাশ (৳)', 'পার্থক্য (৳)', 'নোট', 'অবস্থা']
 };
 
 /** একবার Run করুন — Sheet তৈরি + menu বসানো। */
@@ -115,6 +119,25 @@ function checkPin_(pin) {
   if (String(pin || '') !== String(saved)) return { ok: false, error: 'ভুল PIN' };
   return { ok: true };
 }
+// ক্যাশিয়ার PIN: Script Properties-এ CASHIER_PIN বসালে সেটাই, না বসালে default 123456
+function checkCashierPin_(pin) {
+  var saved = PropertiesService.getScriptProperties().getProperty('CASHIER_PIN') || '123456';
+  if (String(pin || '') !== String(saved)) return { ok: false, error: 'ভুল PIN' };
+  return { ok: true };
+}
+// role 'cashier' হলে ক্যাশিয়ার PIN বা মালিকের PIN — দুটোই চলবে।
+// role না থাকলে/'owner' হলে শুধু মালিকের PIN (ক্যাশিয়ার PIN দিয়ে মালিক প্যানেল খুলবে না)।
+function checkAnyPin_(pin, role) {
+  if (role === 'cashier') {
+    if (checkPin_(pin).ok || checkCashierPin_(pin).ok) return { ok: true };
+    return { ok: false, error: 'ভুল PIN' };
+  }
+  return checkPin_(pin);
+}
+// ক্যাশিয়ার প্যানেলে শুধু এই action-গুলো চলবে (মেনু/ভ্যাট-ছাড় মালিকের জন্য)
+var CASHIER_ACTIONS = ['login', 'adminData', 'setStatus', 'tenderOrder',
+                       'sale', 'posOrder', 'reportData',
+                       'cashShiftStatus', 'cashIn', 'cashOut'];
 
 // ---- Customer account (মোবাইল + নিজের PIN; SMS/OTP নেই) ----
 function normalizeMobile_(m) {
@@ -164,6 +187,53 @@ function publicBooking_(r) {
 function belongsTo_(r, mobile) {
   var linked = normalizeMobile_(r['কাস্টমার মোবাইল'] || '');
   return linked ? linked === mobile : normalizeMobile_(r['মোবাইল']) === mobile;
+}
+
+
+// ---- Cash In / Cash Out (দিনের হিসাব খোলা/বন্ধ) ----
+function cashCollectionSince_(since) {
+  var total = 0;
+  rowsAsObjects_('Sales', 1000).forEach(function (r) {
+    if (String(r['সময়']) >= since && cleanMethod_(r['পেমেন্ট']) === 'ক্যাশ')
+      total += Number(r['মোট (৳)']) || 0;
+  });
+  rowsAsObjects_('Orders', 1000).forEach(function (r) {
+    if (String(r['অবস্থা']) !== 'বাতিল' && String(r['পেমেন্ট অবস্থা']) === 'পরিশোধিত' &&
+        String(r['পেমেন্ট সময়'] || '') >= since && cleanMethod_(r['পেমেন্ট মাধ্যম']) === 'ক্যাশ')
+      total += Number(r['মোট (৳)']) || 0;
+  });
+  return round2_(total);
+}
+function shiftObj_(r) {
+  return { id: String(r['ID'] || ''), openedAt: String(r['খোলার সময়'] || ''),
+    openedBy: String(r['খুলেছেন'] || ''), cashIn: Number(r['ক্যাশ ইন (৳)']) || 0,
+    closedAt: String(r['বন্ধের সময়'] || ''), closedBy: String(r['বন্ধ করেছেন'] || ''),
+    counted: r['ক্যাশ আউট গণনা (৳)'] === '' ? null : Number(r['ক্যাশ আউট গণনা (৳)']) || 0,
+    systemCash: r['সিস্টেম আদায় ক্যাশ (৳)'] === '' ? null : Number(r['সিস্টেম আদায় ক্যাশ (৳)']) || 0,
+    difference: r['পার্থক্য (৳)'] === '' ? null : Number(r['পার্থক্য (৳)']) || 0,
+    note: String(r['নোট'] || ''), status: String(r['অবস্থা'] || '') };
+}
+function openShiftRow_() {
+  var rows = rowsAsObjects_('CashShift', 200);
+  for (var i = 0; i < rows.length; i++)
+    if (String(rows[i]['অবস্থা']) === 'খোলা') return rows[i];
+  return null;
+}
+function cashShiftStatus_() {
+  var rows = rowsAsObjects_('CashShift', 200);
+  var open = null, lastClosed = null;
+  rows.forEach(function (r) {
+    if (!open && String(r['অবস্থা']) === 'খোলা') open = r;
+    if (!lastClosed && String(r['অবস্থা']) === 'বন্ধ') lastClosed = r;
+  });
+  var out = { open: null, lastClosed: lastClosed ? shiftObj_(lastClosed) : null };
+  if (open) {
+    var s = shiftObj_(open);
+    s.cashCollected = cashCollectionSince_(s.openedAt);
+    s.expected = round2_(s.cashIn + s.cashCollected);
+    out.open = s;
+  }
+  return out;
 }
 
 function menuList_() {
@@ -489,8 +559,10 @@ function doPost(e) {
       return json_({ ok: false, error: 'পাওয়া যায়নি' });
     }
 
-    // ---- Owner actions (PIN লাগবে) ----
-    var pinCheck = checkPin_(body.pin);
+    // ---- Owner / Cashier actions (PIN লাগবে) ----
+    if (body.role === 'cashier' && CASHIER_ACTIONS.indexOf(action) === -1)
+      return json_({ ok: false, error: 'ক্যাশিয়ার প্যানেলে এই কাজ করা যাবে না' });
+    var pinCheck = checkAnyPin_(body.pin, body.role);
     if (!pinCheck.ok) return json_(pinCheck);
 
     if (action === 'login') return json_({ ok: true });
@@ -546,7 +618,8 @@ function doPost(e) {
       }, 0));
       return json_({
         ok: true, orders: orders, bookings: bookings, sales: sales,
-        menu: menuList_(), settings: getSettings_(),
+        menu: menuList_(), cashShift: cashShiftStatus_(),
+        settings: body.role === 'cashier' ? publicSettings_() : getSettings_(),
         today: {
           date: t,
           counterSales: sumToday(sales, 'মোট (৳)'),
@@ -618,8 +691,71 @@ function doPost(e) {
         bookingCount: bookings.length
       };
       // পুরোনো থেকে নতুন ক্রমে সাজানো (rowsAsObjects_ নতুন আগে দেয়)
-      return json_({ ok: true, from: from, to: to, summary: summary,
+      var shifts = rowsAsObjects_('CashShift', 1000)
+        .filter(function (r) { return inRange_(r['খোলার সময়']); })
+        .map(shiftObj_).reverse();
+      return json_({ ok: true, from: from, to: to, summary: summary, shifts: shifts,
         orders: orders.reverse(), sales: sales.reverse(), bookings: bookings.reverse() });
+    }
+
+
+    if (action === 'cashShiftStatus') {
+      return json_({ ok: true, cashShift: cashShiftStatus_() });
+    }
+
+    if (action === 'cashIn') {
+      if (openShiftRow_())
+        return json_({ ok: false, error: 'আগের হিসাব এখনো খোলা আছে — আগে ক্যাশ আউট করে বন্ধ করুন' });
+      var inAmt = round2_(Number(body.amount));
+      if (isNaN(inAmt) || inAmt < 0)
+        return json_({ ok: false, error: 'ক্যাশ ইন-এর টাকার পরিমাণ ঠিক করে দিন' });
+      var shiftId = newId_('SHIFT');
+      appendByHeaders_('CashShift', {
+        'ID': shiftId, 'খোলার সময়': now_(),
+        'খুলেছেন': body.role === 'cashier' ? 'ক্যাশিয়ার' : 'মালিক',
+        'ক্যাশ ইন (৳)': inAmt, 'বন্ধের সময়': '', 'বন্ধ করেছেন': '',
+        'ক্যাশ আউট গণনা (৳)': '', 'সিস্টেম আদায় ক্যাশ (৳)': '', 'পার্থক্য (৳)': '',
+        'নোট': String(body.note || '').trim().slice(0, 200), 'অবস্থা': 'খোলা'
+      });
+      return json_({ ok: true, id: shiftId, cashShift: cashShiftStatus_() });
+    }
+
+    if (action === 'cashOut') {
+      var openRow = openShiftRow_();
+      if (!openRow)
+        return json_({ ok: false, error: 'কোনো খোলা হিসাব নেই — আগে ক্যাশ ইন করুন' });
+      var counted = round2_(Number(body.counted));
+      if (isNaN(counted) || counted < 0)
+        return json_({ ok: false, error: 'গুনে পাওয়া টাকার পরিমাণ ঠিক করে দিন' });
+      var openedAt = String(openRow['খোলার সময়']);
+      var systemCash = cashCollectionSince_(openedAt);
+      var expected = round2_((Number(openRow['ক্যাশ ইন (৳)']) || 0) + systemCash);
+      var difference = round2_(counted - expected);
+      var csh = sheet_('CashShift');
+      var cvals = csh.getDataRange().getValues();
+      var chead = cvals[0];
+      for (var ci2 = 1; ci2 < cvals.length; ci2++) {
+        if (String(cvals[ci2][0]) !== String(openRow['ID'])) continue;
+        var noteOut = String(body.note || '').trim().slice(0, 200);
+        var oldNote = String(openRow['নোট'] || '');
+        var updates2 = {
+          'বন্ধের সময়': now_(),
+          'বন্ধ করেছেন': body.role === 'cashier' ? 'ক্যাশিয়ার' : 'মালিক',
+          'ক্যাশ আউট গণনা (৳)': counted,
+          'সিস্টেম আদায় ক্যাশ (৳)': systemCash,
+          'পার্থক্য (৳)': difference,
+          'নোট': oldNote && noteOut ? oldNote + ' | ' + noteOut : (noteOut || oldNote),
+          'অবস্থা': 'বন্ধ'
+        };
+        Object.keys(updates2).forEach(function (name) {
+          var c2 = chead.indexOf(name);
+          if (c2 >= 0) csh.getRange(ci2 + 1, c2 + 1).setValue(updates2[name]);
+        });
+        break;
+      }
+      return json_({ ok: true, id: String(openRow['ID']), counted: counted,
+        systemCash: systemCash, expected: expected, difference: difference,
+        cashShift: cashShiftStatus_() });
     }
 
     if (action === 'setStatus') {

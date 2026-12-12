@@ -214,7 +214,12 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </section>
 
   <section id="view-owner" class="view">
-    <h2>মালিক প্যানেল</h2>
+    <h2 id="panelTitle">মালিক প্যানেল</h2>
+    <div class="glass" id="panelChooser" style="display:none;flex-direction:column;gap:12px">
+      <div>কোন প্যানেলে ঢুকবেন?</div>
+      <button class="btn" id="chooseOwner" type="button">মালিক প্যানেল</button>
+      <button class="btn ghost" id="chooseCashier" type="button">ক্যাশিয়ার প্যানেল</button>
+    </div>
     <form class="glass" id="pinForm">
       <div><label>গোপন PIN দিন</label><input name="pin" type="password" inputmode="numeric" required></div>
       <button class="btn" type="submit">ঢুকুন</button>
@@ -225,8 +230,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
         <button class="btn small ghost" data-tab="bookings">বুকিং</button>
         <button class="btn small ghost" data-tab="pos">বিক্রি (POS)</button>
         <button class="btn small ghost" data-tab="hisab">হিসাব</button>
-        <button class="btn small ghost" data-tab="menuedit">মেনু সাজানো</button>
-        <button class="btn small ghost" data-tab="settings">ভ্যাট ও ছাড়</button>
+        <button class="btn small ghost" data-tab="menuedit" id="tabBtnMenuedit">মেনু সাজানো</button>
+        <button class="btn small ghost" data-tab="settings" id="tabBtnSettings">ভ্যাট ও ছাড়</button>
         <button class="btn small ghost" id="refreshBtn">রিফ্রেশ</button>
         <button class="btn small ghost" id="logoutBtn">বের হোন</button>
       </div>
@@ -351,6 +356,7 @@ const CAT_STYLE = {
  'আইসক্রিম':['linear-gradient(135deg,#7b1fa2,#c2185b)','M7 10h10l-5 11z M7 10a5 5 0 1 1 10 0']
 };
 let menu = DEMO_MENU.slice(), cart = {}, activeCat = 'সব', ownerPin = sessionStorage.getItem('tw_pin') || '';
+let panelRole = sessionStorage.getItem('tw_role') === 'cashier' ? 'cashier' : 'owner';
 let admin = null, posCart = {}, lastReceipt = null;
 let settings = {vatEnabled:false,vatRate:0,vatIncluded:false,discountEnabled:false,
   discountMode:'overall',discountType:'percent',discountValue:0};
@@ -478,12 +484,32 @@ $('#navMenu').onclick=()=>showView('menu');
 $('#navBooking').onclick=()=>showView('booking');
 $('#navAccount').onclick=()=>{showView('account'); if(customer) loadMyOrders();};
 
-// hidden owner entry: logo 5 taps or #malik
+// hidden panel entry: logo 5 taps -> chooser; #malik = মালিক, #cashier = ক্যাশিয়ার
 let taps=0,tapTimer=null;
 function logoTap(){ taps++; clearTimeout(tapTimer); tapTimer=setTimeout(()=>taps=0,1600);
-  if(taps>=5){ taps=0; showView('owner'); if(ownerPin) loadAdmin(); } }
+  if(taps>=5){ taps=0; showView('owner');
+    $('#panelTitle').textContent='প্যানেল বাছুন';
+    $('#panelChooser').style.display='flex';
+    $('#pinForm').style.display='none'; $('#ownerBody').style.display='none'; } }
 $('#logoTop').onclick=logoTap; $('#logoHero').onclick=logoTap;
-function checkHash(){ if(location.hash==='#malik'){ showView('owner'); if(ownerPin) loadAdmin(); } }
+function openPanel(role){
+  panelRole = role === 'cashier' ? 'cashier' : 'owner';
+  sessionStorage.setItem('tw_role', panelRole);
+  $('#panelTitle').textContent = panelRole === 'cashier' ? 'ক্যাশিয়ার প্যানেল' : 'মালিক প্যানেল';
+  $('#panelChooser').style.display='none';
+  // ক্যাশিয়ারের জন্য মেনু সাজানো / ভ্যাট ও ছাড় tab নেই
+  $('#tabBtnMenuedit').style.display = panelRole === 'cashier' ? 'none' : '';
+  $('#tabBtnSettings').style.display = panelRole === 'cashier' ? 'none' : '';
+  showView('owner');
+  if(ownerPin) loadAdmin();
+  else { $('#ownerBody').style.display='none'; $('#pinForm').style.display='flex'; }
+}
+$('#chooseOwner').onclick=()=>openPanel('owner');
+$('#chooseCashier').onclick=()=>openPanel('cashier');
+function checkHash(){
+  if(location.hash==='#malik') openPanel('owner');
+  else if(location.hash==='#cashier') openPanel('cashier');
+}
 window.addEventListener('hashchange',checkHash); checkHash();
 
 
@@ -499,7 +525,7 @@ function saveCustomer(remember){
 }
 function renderAccount(){
   $('#navMenu').style.display=customer?'':'none'; $('#navBooking').style.display=customer?'':'none';
-  if(!customer && location.hash!=='#malik') showView('account');
+  if(!customer && location.hash!=='#malik' && location.hash!=='#cashier') showView('account');
   $('#accountGuest').style.display=customer?'none':'block';
   $('#accountBody').style.display=customer?'block':'none';
   if(customer){ $('#accountName').textContent=customer.name||'আমার অ্যাকাউন্ট';
@@ -693,11 +719,13 @@ function parseItems(text){
 // ---------- owner ----------
 $('#pinForm').onsubmit=async e=>{
   e.preventDefault(); ownerPin=new FormData(e.target).get('pin');
-  try{ await api({action:'login',pin:ownerPin}); sessionStorage.setItem('tw_pin',ownerPin); loadAdmin(); }
+  try{ await api({action:'login',pin:ownerPin,role:panelRole});
+    sessionStorage.setItem('tw_pin',ownerPin); sessionStorage.setItem('tw_role',panelRole); loadAdmin(); }
   catch(err){ toast(err.message); }
 };
-$('#logoutBtn').onclick=()=>{ ownerPin=''; sessionStorage.removeItem('tw_pin');
-  $('#ownerBody').style.display='none'; $('#pinForm').style.display='flex'; showView('menu'); };
+$('#logoutBtn').onclick=()=>{ ownerPin=''; sessionStorage.removeItem('tw_pin'); sessionStorage.removeItem('tw_role');
+  $('#ownerBody').style.display='none'; $('#pinForm').style.display='none';
+  $('#panelTitle').textContent='প্যানেল বাছুন'; $('#panelChooser').style.display='flex'; showView('owner'); };
 $('#refreshBtn').onclick=loadAdmin;
 document.querySelectorAll('#ownerTabs [data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#ownerTabs [data-tab]').forEach(x=>x.className='btn small ghost');
@@ -706,14 +734,26 @@ document.querySelectorAll('#ownerTabs [data-tab]').forEach(b=>b.onclick=()=>{
 });
 async function loadAdmin(){
   try{
-    admin=await api({action:'adminData',pin:ownerPin});
+    admin=await api({action:'adminData',pin:ownerPin,role:panelRole});
     if(admin.menu && admin.menu.length) menu=admin.menu;
     if(admin.settings) settings={...settings,...admin.settings};
     if(settings.discountEnabled && settings.discountMode==='overall' && !posDiscVal){
       posDiscType=settings.discountType; posDiscVal=settings.discountValue;
     }
+    $('#panelChooser').style.display='none';
     $('#pinForm').style.display='none'; $('#ownerBody').style.display='block';
-    renderOrders(); renderBookings(); renderPOS(); renderHisab(); renderMenuEdit(); renderSettings(); renderMenu(); renderCartbar();
+    $('#tabBtnMenuedit').style.display = panelRole === 'cashier' ? 'none' : '';
+    $('#tabBtnSettings').style.display = panelRole === 'cashier' ? 'none' : '';
+    if(panelRole === 'cashier' &&
+       ($('#tab-menuedit').style.display !== 'none' || $('#tab-settings').style.display !== 'none')){
+      document.querySelectorAll('#ownerTabs [data-tab]').forEach(x=>
+        x.className='btn small'+(x.dataset.tab==='orders'?'':' ghost'));
+      ['orders','bookings','pos','hisab','menuedit','settings'].forEach(t=>
+        $('#tab-'+t).style.display=t==='orders'?'block':'none');
+    }
+    renderOrders(); renderBookings(); renderPOS(); renderHisab();
+    if(panelRole !== 'cashier'){ renderMenuEdit(); renderSettings(); }
+    renderMenu(); renderCartbar();
   }catch(err){ toast(err.message); }
 }
 function statusBtns(type,r){
@@ -722,7 +762,7 @@ function statusBtns(type,r){
 }
 function bindStatus(){
   document.querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{
-    try{ await api({action:'setStatus',pin:ownerPin,type:b.dataset.type,id:b.dataset.id,status:b.dataset.status}); loadAdmin(); }
+    try{ await api({action:'setStatus',pin:ownerPin,role:panelRole,type:b.dataset.type,id:b.dataset.id,status:b.dataset.status}); loadAdmin(); }
     catch(err){ toast(err.message); }
   });
 }
@@ -809,7 +849,7 @@ $('#tenderForm').onsubmit=async e=>{
   const txnId=method==='ক্যাশ'?'':$('#tenderTxn').value.trim();
   if(paid<total) return toast('দেওয়া টাকা মোটের চেয়ে কম');
   try{
-    const d=await api({action:'tenderOrder',pin:ownerPin,id:r['ID'],method,paid,txnId});
+    const d=await api({action:'tenderOrder',pin:ownerPin,role:panelRole,id:r['ID'],method,paid,txnId});
     $('#tenderModal').classList.remove('on');
     const rec=orderReceiptData({...r,'পেমেন্ট অবস্থা':'পরিশোধিত','পেমেন্ট মাধ্যম':d.method,
       'দিয়েছেন (৳)':d.paid,'ফেরত (৳)':d.change,'পেমেন্ট সময়':d.paidAt,'লেনদেন নং':d.txnId},'payment');
@@ -908,7 +948,7 @@ function renderPOS(){
     const name=posCustName.trim()||'কাউন্টার', mobile=posCustMobile.trim(), address=posCustAddress.trim();
     const label=posDiscType==='percent'&&posDiscVal>0?'ছাড় ('+posDiscVal+'%)':'ছাড়';
     try{
-      const d=await api({action:'posOrder',pin:ownerPin,items,
+      const d=await api({action:'posOrder',pin:ownerPin,role:panelRole,items,
         discountType:posDiscType,discountValue:posDiscVal,
         name,mobile,address,paymentMethod:method,
         orderType:type,tableNo:type==='টেবিলে বসে খাবো'?tableNo:''});
@@ -933,7 +973,7 @@ function renderPOS(){
     if(paid<bill.total) return toast('দেওয়া টাকা মোটের চেয়ে কম');
     const label=posDiscType==='percent'&&posDiscVal>0?'ছাড় ('+posDiscVal+'%)':'ছাড়';
     try{
-      const d=await api({action:'sale',pin:ownerPin,items,
+      const d=await api({action:'sale',pin:ownerPin,role:panelRole,items,
         discountType:posDiscType,discountValue:posDiscVal,
         subtotal:bill.subtotal,discount:bill.discount,vatRate:bill.vatRate,
         vatAmount:bill.vatAmount,total:bill.total,method,paid,change,txnId,
@@ -952,12 +992,65 @@ function renderPOS(){
   };
 }
 let reportFrom='', reportTo='';
+
+function cashShiftHTML(){
+  const cs=admin.cashShift||{}, o=cs.open, last=cs.lastClosed;
+  let h='<div class="glass menuform"><h2 style="margin:0">ক্যাশ ইন / ক্যাশ আউট</h2>';
+  if(o){
+    h+='<div class="hint">হিসাব খোলা আছে — '+esc(o.openedAt)+' থেকে ('+esc(o.openedBy)+')</div>'+
+    '<div class="stat">'+
+    '<div class="glass"><b>'+money(o.cashIn)+'</b>ক্যাশ ইন</div>'+
+    '<div class="glass"><b>'+money(o.cashCollected||0)+'</b>এখন পর্যন্ত ক্যাশ আদায়</div>'+
+    '<div class="glass"><b>'+money(o.expected||0)+'</b>ড্রয়ারে থাকার কথা</div></div>'+
+    '<div><label>ক্যাশ আউট — গুনে কত টাকা আছে (৳)</label>'+
+    '<input type="number" min="0" id="cashOutCounted" placeholder="যেমন: ২৫০০"></div>'+
+    '<div><label>নোট (চাইলে)</label><input id="cashOutNote" placeholder="ছোট করে লিখুন"></div>'+
+    '<button class="btn" id="cashOutBtn">ক্যাশ আউট করে হিসাব বন্ধ করুন</button>'+
+    '<div class="hint">প্যানেল থেকে বের হওয়া যাবে ক্যাশ আউট ছাড়াও — কিন্তু দিনের হিসাব বন্ধ করতে ক্যাশ আউট লাগবে।</div>';
+  } else {
+    if(last){
+      const diff=last.difference||0;
+      h+='<div class="hint">শেষ হিসাব বন্ধ: '+esc(last.closedAt)+' — গণনা '+money(last.counted||0)+
+      ', থাকার কথা ছিল '+money((last.cashIn||0)+(last.systemCash||0))+
+      ', পার্থক্য <b>'+(diff>0?'+':'')+money(diff)+'</b>'+
+      (diff===0?' (মিলে গেছে)':diff>0?' (বেশি)':' (কম)')+'</div>';
+    }
+    h+='<div><label>ক্যাশ ইন — ড্রয়ারে কত টাকা দিয়ে শুরু (৳)</label>'+
+    '<input type="number" min="0" id="cashInAmount" placeholder="যেমন: ১০০০"></div>'+
+    '<div><label>নোট (চাইলে)</label><input id="cashInNote" placeholder="ছোট করে লিখুন"></div>'+
+    '<button class="btn" id="cashInBtn">ক্যাশ ইন দিয়ে দিন শুরু করুন</button>';
+  }
+  return h+'</div>';
+}
+function bindCashShift(){
+  const inBtn=$('#cashInBtn'), outBtn=$('#cashOutBtn');
+  if(inBtn) inBtn.onclick=async()=>{
+    const amount=Number($('#cashInAmount').value);
+    if(isNaN(amount)||amount<0) return toast('ক্যাশ ইন-এর টাকার পরিমাণ দিন');
+    inBtn.disabled=true;
+    try{ const d=await api({action:'cashIn',pin:ownerPin,role:panelRole,amount,note:$('#cashInNote').value});
+      admin.cashShift=d.cashShift; toast('ক্যাশ ইন হয়েছে — দিন শুরু'); renderHisab();
+    }catch(err){ toast(err.message); inBtn.disabled=false; }
+  };
+  if(outBtn) outBtn.onclick=async()=>{
+    const counted=Number($('#cashOutCounted').value);
+    if($('#cashOutCounted').value===''||isNaN(counted)||counted<0) return toast('গুনে পাওয়া টাকার পরিমাণ দিন');
+    if(!confirm('ক্যাশ আউট করে হিসাব বন্ধ করবেন?')) return;
+    outBtn.disabled=true;
+    try{ const d=await api({action:'cashOut',pin:ownerPin,role:panelRole,counted,note:$('#cashOutNote').value});
+      admin.cashShift=d.cashShift;
+      toast('হিসাব বন্ধ — পার্থক্য '+(d.difference>0?'+':'')+money(d.difference));
+      renderHisab();
+    }catch(err){ toast(err.message); outBtn.disabled=false; }
+  };
+}
+
 function renderHisab(){
   const t=admin.today||{};
   if(!reportTo) reportTo=t.date||new Date().toISOString().slice(0,10);
   if(!reportFrom) reportFrom=reportTo.slice(0,8)+'01';
   const totalOrdersToday=(t.orderCount||0)+(t.cancelledCount||0); // orderCount-এ বাতিল নাই, তাই যোগ
-  $('#tab-hisab').innerHTML='<div class="stat">'+
+  $('#tab-hisab').innerHTML=cashShiftHTML()+'<div class="stat">'+
     '<div class="glass"><b>'+money(t.collectionTotal||0)+'</b>আজকের মোট আদায়</div>'+
     '<div class="glass"><b>'+money(t.dueOrderTotal||0)+'</b>আজকের বাকি</div>'+
     '<div class="glass"><b>'+money(t.cancelledTotal||0)+'</b>আজকের বাতিল (Cancel) মোট</div>'+
@@ -992,6 +1085,7 @@ function renderHisab(){
   document.querySelectorAll('[data-print-sale]').forEach(b=>b.onclick=()=>printReceipt(mk(admin.sales[b.dataset.printSale]),false));
   document.querySelectorAll('[data-print-sale80]').forEach(b=>b.onclick=()=>printReceipt(mk(admin.sales[b.dataset.printSale80]),true));
   $('#reportPdfBtn').onclick=makeReportPdf;
+  bindCashShift();
 }
 function reportHTML(d){
   const s=d.summary||{};
@@ -1003,6 +1097,11 @@ function reportHTML(d){
   const saleRows=(d.sales||[]).map(r=>'<tr><td>'+esc(r['সময়'])+'</td><td>'+esc(r['ID'])+'</td>'+
     '<td>'+esc(r['আইটেম'])+'<br>'+esc(r['অর্ডারের ধরন']||'টেকঅ্যাওয়ে (পার্সেল)')+(r['টেবিল নং']?' • টেবিল নং: '+esc(r['টেবিল নং']):'')+'</td><td>'+esc(r['পেমেন্ট'])+'</td>'+
     '<td class="r">'+money(r['মোট (৳)'])+'</td></tr>').join('');
+  const shiftRows=(d.shifts||[]).map(r=>'<tr><td>'+esc(r.openedAt)+'<br>'+esc(r.openedBy)+'</td>'+
+    '<td class="r">'+money(r.cashIn)+'</td><td class="r">'+(r.systemCash==null?'—':money(r.systemCash))+'</td>'+
+    '<td>'+(r.closedAt?esc(r.closedAt)+'<br>'+esc(r.closedBy):'খোলা আছে')+'</td>'+
+    '<td class="r">'+(r.counted==null?'—':money(r.counted))+'</td>'+
+    '<td class="r">'+(r.difference==null?'—':(r.difference>0?'+':'')+money(r.difference))+'</td></tr>').join('');
   const methodRows=['ক্যাশ','বিকাশ','নগদ','কার্ড'].map(m=>
     '<tr><td>'+m+'</td><td class="r">'+money((s.collectionByMethod||{})[m]||0)+'</td></tr>').join('');
   return '<div class="report">'+
@@ -1020,6 +1119,10 @@ function reportHTML(d){
     '<tr><td>টেবিল বুকিং</td><td class="r">'+(s.bookingCount||0)+'টি</td></tr></table>'+
     '<h3>আদায় — পেমেন্ট মাধ্যম অনুযায়ী</h3><table>'+methodRows+
     '<tr class="tot"><td>মোট আদায়</td><td class="r">'+money(s.collectionTotal||0)+'</td></tr></table>'+
+    '<h3>ক্যাশ ইন / ক্যাশ আউট ('+(d.shifts||[]).length+'টি)</h3>'+
+    ((d.shifts||[]).length
+      ? '<table><tr><th>খোলা</th><th class="r">ক্যাশ ইন</th><th class="r">ক্যাশ আদায়</th><th>বন্ধ</th><th class="r">গণনা</th><th class="r">পার্থক্য</th></tr>'+shiftRows+'</table>'
+      : '<div>এই সময়ে ক্যাশ ইন/আউট নেই।</div>')+
     '<h3>অর্ডার ('+(d.orders||[]).length+'টি)</h3>'+
     ((d.orders||[]).length
       ? '<table><tr><th>সময়</th><th>নং</th><th>নাম / মোবাইল</th><th>আইটেম</th><th>অবস্থা</th><th>পেমেন্ট</th><th class="r">মোট</th></tr>'+orderRows+'</table>'
@@ -1036,7 +1139,7 @@ async function makeReportPdf(){
   if(reportFrom>reportTo) return toast('শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না');
   const btn=$('#reportPdfBtn'); btn.disabled=true; btn.textContent='রিপোর্ট তৈরি হচ্ছে…';
   try{
-    const d=await api({action:'reportData',pin:ownerPin,from:reportFrom,to:reportTo});
+    const d=await api({action:'reportData',pin:ownerPin,role:panelRole,from:reportFrom,to:reportTo});
     $('#printArea').innerHTML=reportHTML(d);
     setTimeout(()=>window.print(),60);
   }catch(err){ toast(err.message); }
@@ -1116,26 +1219,26 @@ function renderMenuEdit(){
   $('#addMenuBtn').onclick=async()=>{
     const f=readMenuFields('new');
     if(!f.name||isNaN(f.price)||f.price<0) return toast('নাম আর সঠিক দাম দিন');
-    try{ applyMenu(await api({action:'addMenuItem',pin:ownerPin,...f}),'নতুন আইটেম যোগ হয়েছে'); }
+    try{ applyMenu(await api({action:'addMenuItem',pin:ownerPin,role:panelRole,...f}),'নতুন আইটেম যোগ হয়েছে'); }
     catch(err){ toast(err.message); }
   };
   document.querySelectorAll('[data-editmenu]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.editmenu, f=readMenuFields('mi-'+id);
     if(!f.name||isNaN(f.price)||f.price<0) return toast('নাম আর সঠিক দাম দিন');
-    try{ applyMenu(await api({action:'updateMenuItem',pin:ownerPin,id,...f}),'আইটেম save হয়েছে'); }
+    try{ applyMenu(await api({action:'updateMenuItem',pin:ownerPin,role:panelRole,id,...f}),'আইটেম save হয়েছে'); }
     catch(err){ toast(err.message); }
   });
   document.querySelectorAll('[data-delmenu]').forEach(b=>b.onclick=async()=>{
     const m=menu.find(x=>x.id===b.dataset.delmenu);
     if(!confirm('"'+(m?m.name:'')+'" আইটেমটা মেনু থেকে মুছে ফেলবেন?')) return;
-    try{ applyMenu(await api({action:'deleteMenuItem',pin:ownerPin,id:b.dataset.delmenu}),'আইটেম মুছে ফেলা হয়েছে'); }
+    try{ applyMenu(await api({action:'deleteMenuItem',pin:ownerPin,role:panelRole,id:b.dataset.delmenu}),'আইটেম মুছে ফেলা হয়েছে'); }
     catch(err){ toast(err.message); }
   });
   const move=async(i,dir)=>{
     const ids=menu.map(m=>m.id), j=i+dir;
     if(j<0||j>=ids.length) return;
     [ids[i],ids[j]]=[ids[j],ids[i]];
-    try{ applyMenu(await api({action:'reorderMenu',pin:ownerPin,ids}),'ক্রম বদলানো হয়েছে'); }
+    try{ applyMenu(await api({action:'reorderMenu',pin:ownerPin,role:panelRole,ids}),'ক্রম বদলানো হয়েছে'); }
     catch(err){ toast(err.message); }
   };
   document.querySelectorAll('[data-upmenu]').forEach(b=>b.onclick=()=>move(Number(b.dataset.upmenu),-1));
@@ -1199,7 +1302,7 @@ function renderSettings(){
 
   $('#saveSettingsBtn').onclick=async()=>{
     try{
-      const d=await api({action:'saveSettings',pin:ownerPin,settings:read()});
+      const d=await api({action:'saveSettings',pin:ownerPin,role:panelRole,settings:read()});
       settings={...settings,...d.settings};
       if(settings.discountEnabled && settings.discountMode==='overall'){
         posDiscType=settings.discountType; posDiscVal=settings.discountValue;
