@@ -356,6 +356,7 @@ let appliedPromo = '', promoDiscount = null;
 let posDiscType = 'fixed', posDiscVal = 0;
 let tenderOrder = null, posMethod = 'ক্যাশ', posTxn = '';
 let posOrderType = 'টেকঅ্যাওয়ে (পার্সেল)', posTableNo = '';
+let posCustName='', posCustMobile='', posCustAddress='';
 const money = n => '৳' + (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const round2 = n => Math.round((Number(n)||0)*100)/100;
 function discountOf(subtotal,type,value){
@@ -839,6 +840,10 @@ function renderPOS(){
       '<label><input type="radio" name="posOrderType" value="'+ty+'"'+(ty===posOrderType?' checked':'')+'> '+ty+'</label>').join('')+'</div>'+
     '<div id="posTableBox" style="display:'+(posOrderType==='টেবিলে বসে খাবো'?'block':'none')+'"><label>টেবিল নং (থাকলে লিখুন)</label>'+
     '<input id="posTableNo" inputmode="numeric" value="'+esc(posTableNo)+'" placeholder="যেমন: ৫"></div>'+
+    '<div class="grid2"><div><label>কাস্টমারের নাম (না দিলেও চলবে)</label><input id="posCustName" value="'+esc(posCustName)+'" placeholder="কাউন্টার"></div>'+
+    '<div><label>মোবাইল (না দিলেও চলবে)</label><input id="posCustMobile" inputmode="tel" value="'+esc(posCustMobile)+'"></div></div>'+
+    '<div id="posAddrBox" style="display:'+(posOrderType==='ডেলিভারি'?'block':'none')+'"><label>ঠিকানা (ডেলিভারি হলে)</label>'+
+    '<input id="posCustAddress" value="'+esc(posCustAddress)+'"></div>'+
     '<label>ছাড় (Discount)</label><div style="display:flex;gap:8px">'+
     '<select id="posDiscType" style="flex:1"><option value="fixed"'+(posDiscType==='fixed'?' selected':'')+'>টাকায় ছাড় (৳)</option>'+
     '<option value="percent"'+(posDiscType==='percent'?' selected':'')+'>শতকরা ছাড় (%)</option></select>'+
@@ -856,7 +861,9 @@ function renderPOS(){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
     '<button class="btn small ghost" id="posOrderPrint">অর্ডার রসিদ প্রিন্ট</button>'+
     '<button class="btn small ghost" id="posOrderPrint80">অর্ডার রসিদ 80mm</button></div>'+
-    '<button class="btn" id="posSave" style="width:100%;margin-top:10px">টেন্ডার / বিক্রি সম্পন্ন করুন</button></div>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
+    '<button class="btn ghost" id="posSubmit" style="flex:1">অর্ডার submit করুন (পেমেন্ট পরে)</button>'+
+    '<button class="btn" id="posSave" style="flex:1">টেন্ডার / বিক্রি সম্পন্ন করুন</button></div></div>';
   const billNow=()=>calcBill(sub,discountOf(sub,posDiscType,posDiscVal));
   const upd=()=>{
     posDiscType=$('#posDiscType').value;
@@ -875,8 +882,12 @@ function renderPOS(){
   $('#posTxn').oninput=e=>posTxn=e.target.value;
   document.querySelectorAll('input[name="posOrderType"]').forEach(r=>r.onchange=()=>{
     posOrderType=r.value;
-    $('#posTableBox').style.display=posOrderType==='টেবিলে বসে খাবো'?'block':'none'; });
+    $('#posTableBox').style.display=posOrderType==='টেবিলে বসে খাবো'?'block':'none';
+    $('#posAddrBox').style.display=posOrderType==='ডেলিভারি'?'block':'none'; });
   $('#posTableNo').oninput=e=>posTableNo=e.target.value;
+  $('#posCustName').oninput=e=>posCustName=e.target.value;
+  $('#posCustMobile').oninput=e=>posCustMobile=e.target.value;
+  $('#posCustAddress').oninput=e=>posCustAddress=e.target.value;
   const posOrderReceipt=()=>{ const bill=billNow();
     return {kind:'order',title:'অর্ডার রসিদ',id:'কাউন্টার',when:new Date().toLocaleString('bn-BD'),
       items,subtotal:bill.subtotal,discount:bill.discount,
@@ -889,6 +900,28 @@ function renderPOS(){
   upd();
   document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{posCart[b.dataset.pos]=(posCart[b.dataset.pos]||0)+1;renderPOS();});
   document.querySelectorAll('[data-posdec]').forEach(b=>b.onclick=()=>{const id=b.dataset.posdec;posCart[id]--;if(posCart[id]<=0)delete posCart[id];renderPOS();});
+  $('#posSubmit').onclick=async()=>{
+    if(!items.length) return toast('আইটেম যোগ করুন');
+    const bill=billNow(), method=$('#posMethod').value, type=posOrderType, tableNo=posTableNo.trim();
+    const name=posCustName.trim()||'কাউন্টার', mobile=posCustMobile.trim(), address=posCustAddress.trim();
+    const label=posDiscType==='percent'&&posDiscVal>0?'ছাড় ('+posDiscVal+'%)':'ছাড়';
+    try{
+      const d=await api({action:'posOrder',pin:ownerPin,items,
+        discountType:posDiscType,discountValue:posDiscVal,
+        name,mobile,address,paymentMethod:method,
+        orderType:type,tableNo:type==='টেবিলে বসে খাবো'?tableNo:''});
+      posCart={}; posDiscVal=0; posTxn=''; posOrderType='টেকঅ্যাওয়ে (পার্সেল)'; posTableNo='';
+      posCustName=''; posCustMobile=''; posCustAddress='';
+      toast('অর্ডার submit হয়েছে — পেমেন্ট বাকি');
+      showReceipt({kind:'order',title:'অর্ডার রসিদ',id:d.id,when:new Date().toLocaleString('bn-BD'),
+        customer:name,mobile,items,subtotal:d.subtotal,discount:d.discount,
+        discountLabel:d.discountLabel||label,vatRate:d.vatRate,vatAmount:d.vatAmount,
+        vatIncluded:d.vatIncluded,total:d.total,preferredMethod:d.paymentMethod||method,
+        paymentStatus:'বাকি',orderType:d.orderType||type,
+        address:type==='টেবিলে বসে খাবো'&&tableNo?'টেবিল নং: '+tableNo:address});
+      loadAdmin();
+    }catch(err){ toast(err.message); }
+  };
   $('#posSave').onclick=async()=>{
     if(!items.length) return toast('আইটেম যোগ করুন');
     const bill=billNow(), paid=Number($('#posPaid').value)||bill.total,
