@@ -177,14 +177,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <form class="glass" id="loginForm" style="display:flex;flex-direction:column;gap:12px">
         <div><label>মোবাইল নম্বর</label><input name="mobile" required inputmode="tel" placeholder="01XXXXXXXXX"></div>
         <div><label>PIN</label><input name="pin" type="password" inputmode="numeric" required></div>
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="remember" checked style="width:auto"> এই ফোনে login মনে রাখুন</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="remember" checked style="width:auto"> Remember me — এই ফোনে login মনে রাখুন (বারবার login করতে হবে না)</label>
         <button class="btn" type="submit">Login করুন</button>
       </form>
       <form class="glass" id="registerForm" style="display:none;flex-direction:column;gap:12px">
         <div><label>আপনার নাম</label><input name="name" required></div>
         <div><label>মোবাইল নম্বর</label><input name="mobile" required inputmode="tel" placeholder="01XXXXXXXXX"></div>
         <div><label>নিজের PIN বানান (কমপক্ষে ৪ সংখ্যা)</label><input name="pin" type="password" inputmode="numeric" minlength="4" required></div>
-        <div class="hint">PIN মনে রাখুন — পরে এই নম্বর আর PIN দিয়েই নিজের order দেখতে পারবেন।</div>
+        <div class="hint">⚠️ সতর্কতা: PIN-টা ভালো করে মনে রাখুন / লিখে রাখুন। PIN ভুলে গেলে account-এ আর ঢুকতে পারবেন না। পরে এই mobile নম্বর আর PIN দিয়েই নিজের order দেখতে পারবেন।</div>
         <button class="btn" type="submit">Account খুলুন</button>
       </form>
     </div>
