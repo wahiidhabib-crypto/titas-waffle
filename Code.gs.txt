@@ -30,9 +30,9 @@ var DEFAULT_MENU = [
 
 var HEADERS = {
   Orders:   ['ID', 'সময়', 'নাম', 'মোবাইল', 'ঠিকানা', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'অবস্থা',
-             'পছন্দের পেমেন্ট', 'পেমেন্ট অবস্থা', 'পেমেন্ট মাধ্যম', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'পেমেন্ট সময়', 'লেনদেন নং', 'কাস্টমার মোবাইল'],
+             'পছন্দের পেমেন্ট', 'পেমেন্ট অবস্থা', 'পেমেন্ট মাধ্যম', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'পেমেন্ট সময়', 'লেনদেন নং', 'কাস্টমার মোবাইল', 'অর্ডারের ধরন'],
   Bookings: ['ID', 'সময়', 'নাম', 'মোবাইল', 'তারিখ', 'সময় (বুকিং)', 'কয়জন', 'অবস্থা', 'কাস্টমার মোবাইল'],
-  Sales:    ['ID', 'সময়', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'পেমেন্ট', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'লেনদেন নং'],
+  Sales:    ['ID', 'সময়', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'পেমেন্ট', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'লেনদেন নং', 'অর্ডারের ধরন', 'টেবিল নং'],
   Menu:     ['ID', 'নাম', 'ক্যাটাগরি', 'দাম (৳)', 'চালু আছে', 'বিবরণ', 'আইকন/ছবি', 'ক্রম'],
   Settings: ['Key', 'Value'],
   Customers: ['মোবাইল', 'নাম', 'PIN হ্যাশ', 'Salt', 'তৈরি']
@@ -153,7 +153,8 @@ function publicOrder_(r) {
     total: Number(r['মোট (৳)']) || 0, status: String(r['অবস্থা'] || ''),
     paymentMethod: String(r['পছন্দের পেমেন্ট'] || ''),
     paymentStatus: String(r['পেমেন্ট অবস্থা'] || 'বাকি'),
-    address: String(r['ঠিকানা'] || '') };
+    address: String(r['ঠিকানা'] || ''),
+    type: String(r['অর্ডারের ধরন'] || 'ডেলিভারি') };
 }
 function publicBooking_(r) {
   return { id: String(r['ID'] || ''), time: String(r['সময়'] || ''),
@@ -384,8 +385,16 @@ function doPost(e) {
 
     // ---- Customer: order ----
     if (action === 'order') {
-      if (!body.name || !body.mobile || !body.address || !body.items || !body.items.length)
-        return json_({ ok: false, error: 'নাম, মোবাইল, ঠিকানা আর আইটেম লাগবে' });
+      var orderType = String(body.orderType || 'ডেলিভারি').trim();
+      if (['ডেলিভারি', 'টেকঅ্যাওয়ে (পার্সেল)', 'টেবিলে বসে খাবো'].indexOf(orderType) === -1)
+        return json_({ ok: false, error: 'অর্ডারের ধরন ঠিক নয়' });
+      if (!body.name || !body.mobile || !body.items || !body.items.length ||
+          (orderType === 'ডেলিভারি' && !String(body.address || '').trim()))
+        return json_({ ok: false, error: orderType === 'ডেলিভারি'
+          ? 'নাম, মোবাইল, ঠিকানা আর আইটেম লাগবে' : 'নাম, মোবাইল আর আইটেম লাগবে' });
+      var orderAddress = orderType === 'ডেলিভারি' ? String(body.address).trim()
+        : orderType === 'টেবিলে বসে খাবো' && String(body.tableNo || '').trim()
+          ? 'টেবিল নং: ' + String(body.tableNo).trim().slice(0, 20) : '';
       var cust = null;
       if (body.customerMobile || body.customerPin) {
         cust = verifyCustomer_(body.customerMobile, body.customerPin);
@@ -396,7 +405,7 @@ function doPost(e) {
       var id = newId_('ORD');
       appendByHeaders_('Orders', {
         'ID': id, 'সময়': now_(), 'নাম': body.name, 'মোবাইল': "'" + body.mobile,
-        'ঠিকানা': body.address, 'আইটেম': itemText_(bill.items), 'কাস্টমার মোবাইল': cust ? "'" + cust.mobile : '',
+        'ঠিকানা': orderAddress, 'অর্ডারের ধরন': orderType, 'আইটেম': itemText_(bill.items), 'কাস্টমার মোবাইল': cust ? "'" + cust.mobile : '',
         'উপমোট (৳)': bill.subtotal, 'ছাড় (৳)': bill.discount,
         'ভ্যাট হার (%)': bill.vatRate, 'ভ্যাট (৳)': bill.vatAmount,
         'মোট (৳)': bill.total, 'অবস্থা': 'নতুন',
@@ -405,7 +414,7 @@ function doPost(e) {
       });
       return json_({ ok: true, id: id, subtotal: bill.subtotal, discount: bill.discount,
         vatRate: bill.vatRate, vatAmount: bill.vatAmount, total: bill.total,
-        paymentMethod: cleanMethod_(body.paymentMethod), paymentStatus: 'বাকি' });
+        paymentMethod: cleanMethod_(body.paymentMethod), paymentStatus: 'বাকি', orderType: orderType });
     }
 
     // ---- Customer: table booking ----
@@ -666,6 +675,9 @@ function doPost(e) {
     if (action === 'sale') {
       if (!body.items || !body.items.length)
         return json_({ ok: false, error: 'আইটেম নেই' });
+      var saleType = String(body.orderType || 'টেকঅ্যাওয়ে (পার্সেল)').trim();
+      if (['ডেলিভারি', 'টেকঅ্যাওয়ে (পার্সেল)', 'টেবিলে বসে খাবো'].indexOf(saleType) === -1)
+        return json_({ ok: false, error: 'অর্ডারের ধরন ঠিক নয়' });
       var sbill = calcBill_(body.items, {
         manualDiscountType: body.discountType === 'percent' ? 'percent' : 'fixed',
         manualDiscountValue: Number(body.discountValue !== undefined
@@ -680,14 +692,16 @@ function doPost(e) {
         'ভ্যাট হার (%)': sbill.vatRate, 'ভ্যাট (৳)': sbill.vatAmount,
         'মোট (৳)': sbill.total, 'পেমেন্ট': cleanMethod_(body.method),
         'দিয়েছেন (৳)': paid, 'ফেরত (৳)': round2_(Math.max(0, paid - sbill.total)),
-        'লেনদেন নং': body.txnId ? "'" + String(body.txnId).trim().slice(0, 60) : ''
+        'লেনদেন নং': body.txnId ? "'" + String(body.txnId).trim().slice(0, 60) : '',
+        'অর্ডারের ধরন': saleType,
+        'টেবিল নং': saleType === 'টেবিলে বসে খাবো' ? String(body.tableNo || '').trim().slice(0, 20) : ''
       });
       return json_({ ok: true, id: sid, subtotal: sbill.subtotal, discount: sbill.discount,
         discountLabel: sbill.discountLabel, vatRate: sbill.vatRate,
         vatAmount: sbill.vatAmount, vatIncluded: sbill.vatIncluded, total: sbill.total,
         method: cleanMethod_(body.method), paid: paid,
         change: round2_(Math.max(0, paid - sbill.total)),
-        txnId: String(body.txnId || '').trim().slice(0, 60) });
+        txnId: String(body.txnId || '').trim().slice(0, 60), orderType: saleType });
     }
 
     // ---- মালিকের menu customization (শুধু PIN দিয়ে; customer-এর জন্য নয়) ----

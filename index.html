@@ -256,7 +256,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
   <form id="orderForm" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
     <div><label>আপনার নাম</label><input name="name" required></div>
     <div><label>মোবাইল নম্বর</label><input name="mobile" required inputmode="tel" placeholder="01XXXXXXXXX"></div>
-    <div><label>ঠিকানা</label><textarea name="address" required rows="2"></textarea></div>
+    <div><label>অর্ডারের ধরন</label>
+      <div class="paymethods" id="orderTypes" style="grid-template-columns:repeat(3,1fr)">
+        <label><input type="radio" name="orderType" value="ডেলিভারি" checked> ডেলিভারি</label>
+        <label><input type="radio" name="orderType" value="টেকঅ্যাওয়ে (পার্সেল)"> টেকঅ্যাওয়ে (পার্সেল)</label>
+        <label><input type="radio" name="orderType" value="টেবিলে বসে খাবো"> টেবিলে বসে খাবো</label>
+      </div>
+    </div>
+    <div id="addressBox"><label>ঠিকানা</label><textarea name="address" required rows="2"></textarea></div>
+    <div id="tableBox" style="display:none"><label>টেবিল নং (থাকলে লিখুন)</label><input name="tableNo" inputmode="numeric" placeholder="যেমন: ৫"></div>
     <div id="promoBox" style="display:none">
       <label>Promo code থাকলে লিখুন (ছাড় পেতে)</label>
       <div style="display:flex;gap:8px"><input id="promoInput" placeholder="Promo code" style="flex:1">
@@ -270,7 +278,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
         <label><input type="radio" name="paymentMethod" value="নগদ"> নগদ</label>
         <label><input type="radio" name="paymentMethod" value="কার্ড"> কার্ড</label>
       </div>
-      <div class="hint">টাকা ডেলিভারির সময় দিলেই হবে — এখানে শুধু পছন্দটা জানানো হচ্ছে।</div>
+      <div class="hint">টাকা পরে দিলেই হবে — এখানে শুধু পছন্দটা জানানো হচ্ছে।</div>
     </div>
     <button class="btn" type="submit">অর্ডার পাঠান</button>
     <button class="btn ghost" type="button" id="checkoutClose">বন্ধ করুন</button>
@@ -347,6 +355,7 @@ let settings = {vatEnabled:false,vatRate:0,vatIncluded:false,discountEnabled:fal
 let appliedPromo = '', promoDiscount = null;
 let posDiscType = 'fixed', posDiscVal = 0;
 let tenderOrder = null, posMethod = 'ক্যাশ', posTxn = '';
+let posOrderType = 'টেকঅ্যাওয়ে (পার্সেল)', posTableNo = '';
 const money = n => '৳' + (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const round2 = n => Math.round((Number(n)||0)*100)/100;
 function discountOf(subtotal,type,value){
@@ -529,7 +538,10 @@ async function loadMyOrders(){
     customer.name=d.name||customer.name;
     $('#myOrdersList').innerHTML=(d.orders||[]).map(o=>
       '<div class="glass" style="margin-bottom:10px"><div class="line"><b>'+esc(o.id)+'</b><b>'+esc(o.status)+'</b></div>'+
-      '<div class="hint">'+esc(o.time)+'</div><div>'+esc(o.items)+'</div>'+
+      '<div class="hint">'+esc(o.time)+'</div>'+
+      '<div class="line"><span>অর্ডারের ধরন</span><b>'+esc(o.type||'ডেলিভারি')+'</b></div>'+
+      (o.address?'<div>'+esc(o.type==='টেবিলে বসে খাবো'?o.address:'ঠিকানা: '+o.address)+'</div>':'')+
+      '<div>'+esc(o.items)+'</div>'+
       '<div class="line"><span>সর্বমোট</span><b>'+money(o.total)+'</b></div>'+
       '<div class="line"><span>পেমেন্ট</span><b>'+esc(o.paymentStatus)+(o.paymentMethod?' ('+esc(o.paymentMethod)+')':'')+'</b></div>'+
       (o.status==='নতুন'&&o.paymentStatus!=='পরিশোধিত'
@@ -564,7 +576,7 @@ $('#checkoutOpen').onclick=()=>{
   appliedPromo=''; promoDiscount=null;
   if($('#promoInput')) $('#promoInput').value='';
   if($('#promoMsg')) $('#promoMsg').textContent='';
-  renderCheckout(); prefillCustomer();
+  renderCheckout(); prefillCustomer(); updOrderType();
   $('#checkoutModal').classList.add('on');
 };
 $('#promoApply').onclick=async()=>{
@@ -578,19 +590,30 @@ $('#promoApply').onclick=async()=>{
   }catch(err){ appliedPromo=''; promoDiscount=null; $('#promoMsg').textContent='❌ '+err.message; renderCheckout(); }
 };
 $('#checkoutClose').onclick=()=>$('#checkoutModal').classList.remove('on');
+function orderTypeVal(){ const r=document.querySelector('input[name="orderType"]:checked'); return r?r.value:'ডেলিভারি'; }
+function updOrderType(){
+  const ty=orderTypeVal(), form=$('#orderForm');
+  $('#addressBox').style.display=ty==='ডেলিভারি'?'block':'none';
+  form.address.required=ty==='ডেলিভারি';
+  $('#tableBox').style.display=ty==='টেবিলে বসে খাবো'?'block':'none';
+}
+document.querySelectorAll('input[name="orderType"]').forEach(r=>r.onchange=updOrderType);
 $('#orderForm').onsubmit=async e=>{
   e.preventDefault(); const f=new FormData(e.target);
   try{
     const sub=cartTotal(cart), disc=customerDiscount(sub), bill=calcBill(sub,disc.amount);
-    const d=await api({action:'order',name:f.get('name'),mobile:f.get('mobile'),address:f.get('address'),
+    const oType=orderTypeVal();
+    const d=await api({action:'order',name:f.get('name'),mobile:f.get('mobile'),
+      orderType:oType,tableNo:oType==='টেবিলে বসে খাবো'?String(f.get('tableNo')||'').trim():'',
+      address:oType==='ডেলিভারি'?f.get('address'):'',
       paymentMethod:f.get('paymentMethod')||'ক্যাশ',
       items:cartItems(cart),promoCode:appliedPromo||undefined,
       customerMobile:customer?customer.mobile:undefined,customerPin:customer?customer.pin:undefined,
       subtotal:bill.subtotal,discount:bill.discount,vatRate:bill.vatRate,
       vatAmount:bill.vatAmount,total:bill.total});
-    if(customer){customer.address=f.get('address'); if(localStorage.getItem('tw_customer'))saveCustomer(true);}
+    if(customer&&oType==='ডেলিভারি'){customer.address=f.get('address'); if(localStorage.getItem('tw_customer'))saveCustomer(true);}
     toast('অর্ডার পাঠানো হয়েছে! অর্ডার নং: '+d.id+' • সর্বমোট: '+money(d.total));
-    cart={}; renderMenu(); renderCartbar(); e.target.reset();
+    cart={}; renderMenu(); renderCartbar(); e.target.reset(); updOrderType();
     $('#checkoutModal').classList.remove('on');
   }catch(err){ toast(err.message); }
 };
@@ -636,7 +659,9 @@ function receiptHTML(r,narrow){
     '<div class="c"><b style="font-size:1.25em">তিতাস Waffle &amp; Crispy</b><br>করিকান্দি বাজার, তিতাস, কুমিল্লা</div>'+
     '<hr><div class="c"><b style="font-size:1.15em">'+esc(title)+'</b></div>'+
     '<div>নং: <b>'+esc(r.id||'')+'</b><br>তারিখ/সময়: '+esc(r.when||'')+'</div>'+
-    (r.customer?'<div>নাম: '+esc(r.customer)+'<br>মোবাইল: '+esc(r.mobile||'')+(r.address?'<br>ঠিকানা: '+esc(r.address):'')+'</div>':'')+
+    (r.orderType?'<div>অর্ডারের ধরন: <b>'+esc(r.orderType)+'</b></div>':'')+
+    (r.customer?'<div>নাম: '+esc(r.customer)+'<br>মোবাইল: '+esc(r.mobile||'')+(r.address?'<br>'+esc(r.orderType==='টেবিলে বসে খাবো'?r.address:'ঠিকানা: '+r.address):'')+'</div>'
+      :(r.address?'<div>'+esc(r.address)+'</div>':''))+
     '<table><tr><th>আইটেম</th><th class="r">পরিমাণ</th><th class="r">দাম</th><th class="r">মোট</th></tr>'+rows+extra+
     '<tr class="tot"><td colspan="3">সর্বমোট</td><td class="r">'+money(r.total)+'</td></tr>'+pay+'</table>'+
     stamp+
@@ -702,7 +727,7 @@ function orderReceiptData(r,kind){
   const paid=String(r['পেমেন্ট অবস্থা']||'বাকি')==='পরিশোধিত';
   return {kind:kind,title:kind==='payment'?'পেমেন্ট রসিদ':'অর্ডার রসিদ',
     id:r['ID'],when:r['সময়'],customer:r['নাম'],
-    mobile:String(r['মোবাইল']).replace(/^'/,''),address:r['ঠিকানা'],
+    mobile:String(r['মোবাইল']).replace(/^'/,''),address:r['ঠিকানা'],orderType:r['অর্ডারের ধরন']||'ডেলিভারি',
     items:parseItems(r['আইটেম']),subtotal:r['উপমোট (৳)'],
     discount:Number(r['ছাড় (৳)'])||0,vatRate:Number(r['ভ্যাট হার (%)'])||0,
     vatAmount:Number(r['ভ্যাট (৳)'])||0,vatIncluded:settings.vatIncluded,
@@ -719,7 +744,9 @@ function renderOrders(){
     return '<div class="glass rec"><div class="hd"><b>'+esc(r['ID'])+'</b>'+
     '<span><span class="badge">'+esc(r['অবস্থা'])+'</span> '+
     '<span class="badge '+(paid?'paid':'due')+'">'+(paid?'পরিশোধিত':'বাকি')+'</span></span></div>'+
-    '<div>'+esc(r['সময়'])+'<br>নাম: '+esc(r['নাম'])+' • মোবাইল: '+esc(String(r['মোবাইল']).replace(/^'/,''))+'<br>ঠিকানা: '+esc(r['ঠিকানা'])+
+    '<div>'+esc(r['সময়'])+'<br>নাম: '+esc(r['নাম'])+' • মোবাইল: '+esc(String(r['মোবাইল']).replace(/^'/,''))+
+    '<br>অর্ডারের ধরন: <b>'+esc(r['অর্ডারের ধরন']||'ডেলিভারি')+'</b>'+
+    (r['ঠিকানা']?'<br>'+esc((r['অর্ডারের ধরন']||'')==='টেবিলে বসে খাবো'?r['ঠিকানা']:'ঠিকানা: '+r['ঠিকানা']):'')+
     '<br>'+esc(r['আইটেম'])+
     (Number(r['ছাড় (৳)'])?'<br>ছাড়: −'+money(r['ছাড় (৳)']):'')+
     (Number(r['ভ্যাট (৳)'])?'<br>ভ্যাট ('+esc(r['ভ্যাট হার (%)'])+'%): '+money(r['ভ্যাট (৳)']):'')+
@@ -807,6 +834,11 @@ function renderPOS(){
     '<div class="glass rec" style="margin-top:12px">'+
     (items.map(i=>'<div class="line"><span>'+esc(i.name)+' ×'+i.qty+'</span><span><button class="btn small ghost" data-posdec="'+i.id+'">−</button> <b>'+money(i.price*i.qty)+'</b></span></div>').join('')||'<p>আইটেমে tap করুন</p>')+
     '<div class="line"><span>উপমোট</span><b>'+money(sub)+'</b></div>'+
+    '<label>অর্ডারের ধরন</label><div class="paymethods" style="grid-template-columns:repeat(3,1fr)">'+
+    ['ডেলিভারি','টেকঅ্যাওয়ে (পার্সেল)','টেবিলে বসে খাবো'].map(ty=>
+      '<label><input type="radio" name="posOrderType" value="'+ty+'"'+(ty===posOrderType?' checked':'')+'> '+ty+'</label>').join('')+'</div>'+
+    '<div id="posTableBox" style="display:'+(posOrderType==='টেবিলে বসে খাবো'?'block':'none')+'"><label>টেবিল নং (থাকলে লিখুন)</label>'+
+    '<input id="posTableNo" inputmode="numeric" value="'+esc(posTableNo)+'" placeholder="যেমন: ৫"></div>'+
     '<label>ছাড় (Discount)</label><div style="display:flex;gap:8px">'+
     '<select id="posDiscType" style="flex:1"><option value="fixed"'+(posDiscType==='fixed'?' selected':'')+'>টাকায় ছাড় (৳)</option>'+
     '<option value="percent"'+(posDiscType==='percent'?' selected':'')+'>শতকরা ছাড় (%)</option></select>'+
@@ -841,12 +873,17 @@ function renderPOS(){
   $('#posMethod').onchange=e=>{ posMethod=e.target.value;
     $('#posTxnBox').style.display=posMethod==='ক্যাশ'?'none':'block'; };
   $('#posTxn').oninput=e=>posTxn=e.target.value;
+  document.querySelectorAll('input[name="posOrderType"]').forEach(r=>r.onchange=()=>{
+    posOrderType=r.value;
+    $('#posTableBox').style.display=posOrderType==='টেবিলে বসে খাবো'?'block':'none'; });
+  $('#posTableNo').oninput=e=>posTableNo=e.target.value;
   const posOrderReceipt=()=>{ const bill=billNow();
     return {kind:'order',title:'অর্ডার রসিদ',id:'কাউন্টার',when:new Date().toLocaleString('bn-BD'),
       items,subtotal:bill.subtotal,discount:bill.discount,
       discountLabel:posDiscType==='percent'&&posDiscVal>0?'ছাড় ('+posDiscVal+'%)':'ছাড়',
       vatRate:bill.vatRate,vatAmount:bill.vatAmount,vatIncluded:bill.vatIncluded,
-      total:bill.total,preferredMethod:posMethod,paymentStatus:'বাকি'}; };
+      total:bill.total,preferredMethod:posMethod,paymentStatus:'বাকি',orderType:posOrderType,
+      address:posOrderType==='টেবিলে বসে খাবো'&&posTableNo.trim()?'টেবিল নং: '+posTableNo.trim():''}; };
   $('#posOrderPrint').onclick=()=>items.length?printReceipt(posOrderReceipt(),false):toast('আইটেম যোগ করুন');
   $('#posOrderPrint80').onclick=()=>items.length?printReceipt(posOrderReceipt(),true):toast('আইটেম যোগ করুন');
   upd();
@@ -864,14 +901,17 @@ function renderPOS(){
       const d=await api({action:'sale',pin:ownerPin,items,
         discountType:posDiscType,discountValue:posDiscVal,
         subtotal:bill.subtotal,discount:bill.discount,vatRate:bill.vatRate,
-        vatAmount:bill.vatAmount,total:bill.total,method,paid,change,txnId});
-      posCart={}; posDiscVal=0; posTxn='';
+        vatAmount:bill.vatAmount,total:bill.total,method,paid,change,txnId,
+        orderType:posOrderType,tableNo:posOrderType==='টেবিলে বসে খাবো'?posTableNo.trim():''});
+      posCart={}; posDiscVal=0; posTxn=''; posOrderType='টেকঅ্যাওয়ে (পার্সেল)';
       showReceipt({kind:'payment',title:'পেমেন্ট রসিদ',id:d.id,when:new Date().toLocaleString('bn-BD'),
         items,subtotal:d.subtotal,discount:d.discount,discountLabel:d.discountLabel||label,
         vatRate:d.vatRate,vatAmount:d.vatAmount,vatIncluded:d.vatIncluded,
         total:d.total,method:d.method||method,paid:d.paid!==undefined?d.paid:paid,
         change:d.change!==undefined?d.change:round2(Math.max(0,paid-d.total)),
-        txnId:d.txnId!==undefined?d.txnId:txnId,paymentStatus:'পরিশোধিত'});
+        txnId:d.txnId!==undefined?d.txnId:txnId,paymentStatus:'পরিশোধিত',
+        orderType:d.orderType||posOrderType,
+        address:posOrderType==='টেবিলে বসে খাবো'&&posTableNo.trim()?'টেবিল নং: '+posTableNo.trim():''});
       loadAdmin();
     }catch(err){ toast(err.message); }
   };
@@ -897,7 +937,8 @@ function renderHisab(){
     '<div class="hint">Print আসলে “Save as PDF” বেছে নিলেই PDF হয়ে যাবে।</div></div>'+
     '<h2>সাম্প্রতিক বিক্রির রসিদ</h2>'+(admin.sales||[]).slice(0,30).map((r,i)=>
     '<div class="glass rec"><div class="hd"><b>'+esc(r['ID'])+'</b><span>'+esc(r['সময়'])+'</span></div>'+
-    '<div>'+esc(r['আইটেম'])+
+    '<div>অর্ডারের ধরন: <b>'+esc(r['অর্ডারের ধরন']||'টেকঅ্যাওয়ে (পার্সেল)')+'</b>'+
+    (r['টেবিল নং']?' • টেবিল নং: '+esc(r['টেবিল নং']):'')+'<br>'+esc(r['আইটেম'])+
     (Number(r['ছাড় (৳)'])?'<br>ছাড়: −'+money(r['ছাড় (৳)']):'')+
     (Number(r['ভ্যাট (৳)'])?'<br>ভ্যাট ('+esc(r['ভ্যাট হার (%)'])+'%): '+money(r['ভ্যাট (৳)']):'')+
     '<br><b>সর্বমোট: '+money(r['মোট (৳)'])+'</b> • '+esc(r['পেমেন্ট'])+
@@ -910,7 +951,9 @@ function renderHisab(){
     vatIncluded:settings.vatIncluded,
     total:r['মোট (৳)'],method:r['পেমেন্ট'],
     paid:r['দিয়েছেন (৳)'],change:Number(r['ফেরত (৳)'])||0,
-    txnId:String(r['লেনদেন নং']||'').replace(/^'/,''),paymentStatus:'পরিশোধিত'});
+    txnId:String(r['লেনদেন নং']||'').replace(/^'/,''),paymentStatus:'পরিশোধিত',
+    orderType:r['অর্ডারের ধরন']||'টেকঅ্যাওয়ে (পার্সেল)',
+    address:r['টেবিল নং']?'টেবিল নং: '+r['টেবিল নং']:''});
   document.querySelectorAll('[data-print-sale]').forEach(b=>b.onclick=()=>printReceipt(mk(admin.sales[b.dataset.printSale]),false));
   document.querySelectorAll('[data-print-sale80]').forEach(b=>b.onclick=()=>printReceipt(mk(admin.sales[b.dataset.printSale80]),true));
   $('#reportPdfBtn').onclick=makeReportPdf;
@@ -918,12 +961,12 @@ function renderHisab(){
 function reportHTML(d){
   const s=d.summary||{};
   const orderRows=(d.orders||[]).map(r=>'<tr><td>'+esc(r['সময়'])+'</td><td>'+esc(r['ID'])+'</td>'+
-    '<td>'+esc(r['নাম'])+'<br>'+esc(String(r['মোবাইল']).replace(/^'/,''))+'</td>'+
+    '<td>'+esc(r['নাম'])+'<br>'+esc(String(r['মোবাইল']).replace(/^'/,''))+'<br>'+esc(r['অর্ডারের ধরন']||'ডেলিভারি')+(r['ঠিকানা']?'<br>'+esc(r['ঠিকানা']):'')+'</td>'+
     '<td>'+esc(r['আইটেম'])+'</td><td>'+esc(r['অবস্থা'])+'</td>'+
     '<td>'+esc(r['পেমেন্ট অবস্থা']||'বাকি')+(r['পেমেন্ট মাধ্যম']?' ('+esc(r['পেমেন্ট মাধ্যম'])+')':'')+'</td>'+
     '<td class="r">'+money(r['মোট (৳)'])+'</td></tr>').join('');
   const saleRows=(d.sales||[]).map(r=>'<tr><td>'+esc(r['সময়'])+'</td><td>'+esc(r['ID'])+'</td>'+
-    '<td>'+esc(r['আইটেম'])+'</td><td>'+esc(r['পেমেন্ট'])+'</td>'+
+    '<td>'+esc(r['আইটেম'])+'<br>'+esc(r['অর্ডারের ধরন']||'টেকঅ্যাওয়ে (পার্সেল)')+(r['টেবিল নং']?' • টেবিল নং: '+esc(r['টেবিল নং']):'')+'</td><td>'+esc(r['পেমেন্ট'])+'</td>'+
     '<td class="r">'+money(r['মোট (৳)'])+'</td></tr>').join('');
   const methodRows=['ক্যাশ','বিকাশ','নগদ','কার্ড'].map(m=>
     '<tr><td>'+m+'</td><td class="r">'+money((s.collectionByMethod||{})[m]||0)+'</td></tr>').join('');
