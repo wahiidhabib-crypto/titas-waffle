@@ -420,7 +420,7 @@ function logoTap(){ taps++; clearTimeout(tapTimer); tapTimer=setTimeout(()=>taps
   if(taps>=5){ taps=0; showView('owner'); if(ownerPin) loadAdmin(); } }
 $('#logoTop').onclick=logoTap; $('#logoHero').onclick=logoTap;
 function checkHash(){ if(location.hash==='#malik'){ showView('owner'); if(ownerPin) loadAdmin(); } }
-window.addEventListener('hashchange',checkHash);
+window.addEventListener('hashchange',checkHash); checkHash();
 
 // checkout
 function renderCheckout(){
