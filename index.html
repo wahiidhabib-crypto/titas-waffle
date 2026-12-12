@@ -875,7 +875,9 @@ function renderHisab(){
     '<div class="glass"><b>'+money(t.vatTotal||0)+'</b>আজকের মোট ভ্যাট</div>'+
     '<div class="glass"><b>'+money(t.discountTotal||0)+'</b>আজকের মোট ছাড়</div>'+
     '<div class="glass"><b>'+money(t.collectionTotal||0)+'</b>আজকের মোট আদায়</div>'+
-    '<div class="glass"><b>'+money(t.dueOrderTotal||0)+'</b>আজকের বাকি অর্ডার</div></div>'+
+    '<div class="glass"><b>'+money(t.dueOrderTotal||0)+'</b>আজকের বাকি অর্ডার</div>'+
+    '<div class="glass"><b>'+money(t.cancelledTotal||0)+'</b>আজকের বাতিল (Cancel) মোট</div>'+
+    '<div class="glass"><b>'+(t.cancelledCount||0)+'</b>আজকের বাতিল অর্ডার</div></div>'+
     '<h2>আজকের আদায় — পেমেন্ট মাধ্যম অনুযায়ী</h2><div class="stat">'+
     ['ক্যাশ','বিকাশ','নগদ','কার্ড'].map(m=>'<div class="glass"><b>'+money((t.collectionByMethod||{})[m]||0)+'</b>'+m+'</div>').join('')+'</div>'+
     '<h2>সাম্প্রতিক বিক্রির রসিদ</h2>'+(admin.sales||[]).slice(0,30).map((r,i)=>

@@ -500,12 +500,18 @@ function doPost(e) {
       var t = today_();
       function sumToday(rows, col) {
         return rows.reduce(function (s, r) {
-          return s + (String(r['সময়']).indexOf(t) === 0 ? Number(r[col]) || 0 : 0);
+          return s + (String(r['সময়']).indexOf(t) === 0 && String(r['অবস্থা']) !== 'বাতিল' ? Number(r[col]) || 0 : 0);
         }, 0);
       }
       function countToday(rows) {
-        return rows.filter(function (r) { return String(r['সময়']).indexOf(t) === 0; }).length;
+        return rows.filter(function (r) { return String(r['সময়']).indexOf(t) === 0 && String(r['অবস্থা']) !== 'বাতিল'; }).length;
       }
+      var cancelledToday = orders.filter(function (r) {
+        return String(r['সময়']).indexOf(t) === 0 && String(r['অবস্থা']) === 'বাতিল';
+      });
+      var cancelledTotal = round2_(cancelledToday.reduce(function (s, r) {
+        return s + (Number(r['মোট (৳)']) || 0);
+      }, 0));
       // আজকের আদায়: POS বিক্রি (আজ) + আজ টেন্ডার/পরিশোধ হওয়া অর্ডার, মাধ্যম অনুযায়ী ভাগ
       var collectionByMethod = { 'ক্যাশ': 0, 'বিকাশ': 0, 'নগদ': 0, 'কার্ড': 0 };
       sales.forEach(function (r) {
@@ -513,7 +519,7 @@ function doPost(e) {
           collectionByMethod[cleanMethod_(r['পেমেন্ট'])] += Number(r['মোট (৳)']) || 0;
       });
       orders.forEach(function (r) {
-        if (String(r['পেমেন্ট অবস্থা']) === 'পরিশোধিত' &&
+        if (String(r['অবস্থা']) !== 'বাতিল' && String(r['পেমেন্ট অবস্থা']) === 'পরিশোধিত' &&
             String(r['পেমেন্ট সময়'] || '').indexOf(t) === 0)
           collectionByMethod[cleanMethod_(r['পেমেন্ট মাধ্যম'])] += Number(r['মোট (৳)']) || 0;
       });
@@ -542,7 +548,9 @@ function doPost(e) {
           discountTotal: round2_(sumToday(orders, 'ছাড় (৳)') + sumToday(sales, 'ছাড় (৳)')),
           collectionByMethod: collectionByMethod,
           collectionTotal: collectionTotal,
-          dueOrderTotal: dueOrderTotal
+          dueOrderTotal: dueOrderTotal,
+          cancelledCount: cancelledToday.length,
+          cancelledTotal: cancelledTotal
         }
       });
     }
