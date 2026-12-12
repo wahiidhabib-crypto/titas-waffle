@@ -189,7 +189,8 @@ function cleanMenuItem_(body) {
   var price = Number(body.price);
   if (isNaN(price) || price < 0) return { error: 'সঠিক দাম দিন' };
   var icon = String(body.icon || '').trim();
-  if (icon && /^https?:\/\//i.test(icon) === false && icon.length > 8)
+  if (icon.length > 49000) return { error: 'ছবি বেশি বড় — আরেকটা ছোট ছবি দিন' };
+  if (icon && /^https?:\/\//i.test(icon) === false && /^data:image\/(jpeg|png|webp);base64,/i.test(icon) === false && icon.length > 8)
     return { error: 'আইকনে ছোট emoji অথবা ছবির https link দিন' };
   return {
     name: name,

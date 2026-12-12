@@ -408,7 +408,7 @@ function renderCats(){
 function icon(m){
   const cat=(m&&m.category)||m, ic=String((m&&m.icon)||'').trim();
   const st=CAT_STYLE[cat]||CAT_STYLE['ওয়াফল'];
-  if(/^https?:\/\//i.test(ic))
+  if(/^https?:\/\//i.test(ic)||/^data:image\//i.test(ic))
     return '<div class="ph" style="background:'+st[0]+'"><img src="'+esc(ic)+'" alt="" loading="lazy" onerror="this.remove()"></div>';
   if(ic)
     return '<div class="ph" style="background:'+st[0]+'"><span class="emo">'+esc(ic)+'</span></div>';
@@ -910,7 +910,11 @@ function menuFields(prefix,m){
   '<div><label>ক্যাটাগরি</label><select id="'+prefix+'-cat">'+catOptions(m.category)+'</select></div>'+
   '<div><label>নতুন ক্যাটাগরি (চাইলে লিখুন)</label><input id="'+prefix+'-newcat" placeholder="খালি রাখলে উপরেরটাই থাকবে"></div></div>'+
   '<div><label>বিবরণ</label><textarea id="'+prefix+'-desc" rows="2" placeholder="ছোট করে লিখুন, customer card-এ দেখা যাবে">'+esc(m.description||'')+'</textarea></div>'+
-  '<div><label>আইকন (emoji) অথবা ছবির link</label><input id="'+prefix+'-icon" value="'+esc(m.icon||'')+'" placeholder="🧇 অথবা https://...ছবির link">'+
+  '<div><label>ছবি upload করুন</label><input type="file" accept="image/*" id="'+prefix+'-photo">'+
+  '<img id="'+prefix+'-preview" style="max-width:140px;border-radius:10px;margin-top:6px;display:'+((m.icon||'').startsWith('data:image')||/^https?:/.test(m.icon||'')?'block':'none')+'" src="'+esc(m.icon||'')+'">'+
+  '<div class="hint">ফোন থেকে সরাসরি ছবি বাছুন — নিজে নিজে ছোট করে save হবে।</div></div>'+
+  '<div><label>অথবা আইকন (emoji) / ছবির link</label><input id="'+prefix+'-icon" value="'+esc((m.icon||'').startsWith('data:image')?'':(m.icon||''))+'" placeholder="🧇 অথবা https://...ছবির link">'+
+  '<input type="hidden" id="'+prefix+'-photodata" value="'+esc((m.icon||'').startsWith('data:image')?m.icon:'')+'">'+
   '<div class="hint">খালি রাখলে ক্যাটাগরির ছবি-আইকন দেখা যাবে।</div></div>'+
   '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="'+prefix+'-avail" '+(m.available?'checked':'')+' style="width:auto"> চালু আছে (customer দেখতে পাবে)</label>';
 }
@@ -920,13 +924,30 @@ function readMenuFields(prefix){
     price:Number($('#'+prefix+'-price').value),
     category:newcat||$('#'+prefix+'-cat').value,
     description:$('#'+prefix+'-desc').value.trim(),
-    icon:$('#'+prefix+'-icon').value.trim(),
+    icon:$('#'+prefix+'-photodata').value||$('#'+prefix+'-icon').value.trim(),
     available:$('#'+prefix+'-avail').checked};
 }
 function applyMenu(d,msg){
   if(d.menu) menu=d.menu;
   renderCats(); renderMenu(); renderPOS(); renderMenuEdit();
   if(msg) toast(msg);
+}
+
+function bindPhotoInputs(){
+  document.querySelectorAll('input[type=file][id$="-photo"]').forEach(inp=>{
+    inp.onchange=()=>{ const f=inp.files[0]; if(!f)return;
+      const prefix=inp.id.replace(/-photo$/,'');
+      const img=new Image(); img.onload=()=>{
+        const c=document.createElement('canvas'); const scale=Math.min(1,400/img.width);
+        c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        let data=c.toDataURL('image/jpeg',0.72);
+        if(data.length>45000) data=c.toDataURL('image/jpeg',0.5);
+        $('#'+prefix+'-photodata').value=data;
+        const pv=$('#'+prefix+'-preview'); pv.src=data; pv.style.display='block';
+        toast('ছবি নেওয়া হয়েছে — এখন save করুন');
+      }; img.src=URL.createObjectURL(f); };
+  });
 }
 function renderMenuEdit(){
   // শুধু মালিকের জন্য: এই tab ownerBody-র ভিতরে, PIN login ছাড়া দেখা যায় না।
@@ -948,6 +969,7 @@ function renderMenuEdit(){
     '<button class="btn small ghost" data-downmenu="'+i+'" '+(i===menu.length-1?'disabled':'')+'>↓ নিচে</button>'+
     '<button class="btn small ghost danger" data-delmenu="'+m.id+'">মুছে ফেলুন</button>'+
     '</div></div>').join('');
+  bindPhotoInputs();
   $('#addMenuBtn').onclick=async()=>{
     const f=readMenuFields('new');
     if(!f.name||isNaN(f.price)||f.price<0) return toast('নাম আর সঠিক দাম দিন');
