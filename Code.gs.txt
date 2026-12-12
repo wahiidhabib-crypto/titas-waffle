@@ -495,9 +495,9 @@ function doPost(e) {
     }
 
     if (action === 'adminData') {
-      var orders = rowsAsObjects_('Orders', 200);
-      var bookings = rowsAsObjects_('Bookings', 200);
-      var sales = rowsAsObjects_('Sales', 200);
+      var orders = rowsAsObjects_('Orders', 60);
+      var bookings = rowsAsObjects_('Bookings', 60);
+      var sales = rowsAsObjects_('Sales', 60);
       var t = today_();
       function sumToday(rows, col) {
         return rows.reduce(function (s, r) {

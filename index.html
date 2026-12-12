@@ -392,10 +392,13 @@ async function api(payload){
   return data;
 }
 async function loadMenu(){
+  try{ const c=JSON.parse(localStorage.getItem('tw_menu_cache')||'null');
+    if(c&&c.menu&&c.menu.length){ menu=c.menu; if(c.settings)settings={...settings,...c.settings}; renderCats(); renderMenu(); } }catch(e){}
   if(configured()){
     try{ const r=await fetch(API_URL+'?action=menu'); const d=await r.json();
       if(d.ok && d.menu.length) menu=d.menu;
-      if(d.ok && d.settings) settings={...settings,...d.settings}; }
+      if(d.ok && d.settings) settings={...settings,...d.settings};
+      try{ localStorage.setItem('tw_menu_cache',JSON.stringify({menu:d.menu,settings:d.settings})); }catch(e){} }
     catch(e){ /* demo menu থাকে */ }
   } else { $('#setupNotice').style.display='block'; }
   renderCats(); renderMenu();
