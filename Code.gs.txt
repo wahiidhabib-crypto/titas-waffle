@@ -30,11 +30,12 @@ var DEFAULT_MENU = [
 
 var HEADERS = {
   Orders:   ['ID', 'সময়', 'নাম', 'মোবাইল', 'ঠিকানা', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'অবস্থা',
-             'পছন্দের পেমেন্ট', 'পেমেন্ট অবস্থা', 'পেমেন্ট মাধ্যম', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'পেমেন্ট সময়', 'লেনদেন নং'],
-  Bookings: ['ID', 'সময়', 'নাম', 'মোবাইল', 'তারিখ', 'সময় (বুকিং)', 'কয়জন', 'অবস্থা'],
+             'পছন্দের পেমেন্ট', 'পেমেন্ট অবস্থা', 'পেমেন্ট মাধ্যম', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'পেমেন্ট সময়', 'লেনদেন নং', 'কাস্টমার মোবাইল'],
+  Bookings: ['ID', 'সময়', 'নাম', 'মোবাইল', 'তারিখ', 'সময় (বুকিং)', 'কয়জন', 'অবস্থা', 'কাস্টমার মোবাইল'],
   Sales:    ['ID', 'সময়', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'পেমেন্ট', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'লেনদেন নং'],
   Menu:     ['ID', 'নাম', 'ক্যাটাগরি', 'দাম (৳)', 'চালু আছে', 'বিবরণ', 'আইকন/ছবি', 'ক্রম'],
-  Settings: ['Key', 'Value']
+  Settings: ['Key', 'Value'],
+  Customers: ['মোবাইল', 'নাম', 'PIN হ্যাশ', 'Salt', 'তৈরি']
 };
 
 /** একবার Run করুন — Sheet তৈরি + menu বসানো। */
@@ -113,6 +114,55 @@ function checkPin_(pin) {
   if (!saved) return { ok: false, error: 'PIN এখনো সেট করা হয়নি। Script Properties-এ OWNER_PIN বসান।' };
   if (String(pin || '') !== String(saved)) return { ok: false, error: 'ভুল PIN' };
   return { ok: true };
+}
+
+// ---- Customer account (মোবাইল + নিজের PIN; SMS/OTP নেই) ----
+function normalizeMobile_(m) {
+  var s = String(m || '').replace(/[^0-9]/g, '');
+  if (s.indexOf('880') === 0 && s.length > 11) s = s.slice(3);
+  if (s.length === 10 && s.charAt(0) === '1') s = '0' + s;
+  return s;
+}
+function validMobile_(m) { return /^01[3-9][0-9]{8}$/.test(m); }
+function hashPin_(pin, salt) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    salt + ':' + String(pin), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b + 256) % 256; return ('0' + v.toString(16)).slice(-2);
+  }).join('');
+}
+function findCustomer_(mobile) {
+  var rows = sheet_('Customers').getDataRange().getValues(); // sheet না থাকলে auto-create
+  for (var i = 1; i < rows.length; i++)
+    if (normalizeMobile_(rows[i][0]) === mobile)
+      return { row: i + 1, mobile: mobile, name: String(rows[i][1] || ''),
+               hash: String(rows[i][2] || ''), salt: String(rows[i][3] || '') };
+  return null;
+}
+function verifyCustomer_(mobile, pin) {
+  var m = normalizeMobile_(mobile);
+  if (!validMobile_(m) || !pin) return null;
+  var c = findCustomer_(m);
+  if (!c || hashPin_(pin, c.salt) !== c.hash) return null;
+  return c;
+}
+function publicOrder_(r) {
+  return { id: String(r['ID'] || ''), time: String(r['সময়'] || ''),
+    items: String(r['আইটেম'] || ''), subtotal: Number(r['উপমোট (৳)']) || 0,
+    discount: Number(r['ছাড় (৳)']) || 0, vatAmount: Number(r['ভ্যাট (৳)']) || 0,
+    total: Number(r['মোট (৳)']) || 0, status: String(r['অবস্থা'] || ''),
+    paymentMethod: String(r['পছন্দের পেমেন্ট'] || ''),
+    paymentStatus: String(r['পেমেন্ট অবস্থা'] || 'বাকি'),
+    address: String(r['ঠিকানা'] || '') };
+}
+function publicBooking_(r) {
+  return { id: String(r['ID'] || ''), time: String(r['সময়'] || ''),
+    date: String(r['তারিখ'] || ''), bookingTime: String(r['সময় (বুকিং)'] || ''),
+    people: Number(r['কয়জন']) || 0, status: String(r['অবস্থা'] || '') };
+}
+function belongsTo_(r, mobile) {
+  var linked = normalizeMobile_(r['কাস্টমার মোবাইল'] || '');
+  return linked ? linked === mobile : normalizeMobile_(r['মোবাইল']) === mobile;
 }
 
 function menuList_() {
@@ -335,12 +385,17 @@ function doPost(e) {
     if (action === 'order') {
       if (!body.name || !body.mobile || !body.address || !body.items || !body.items.length)
         return json_({ ok: false, error: 'নাম, মোবাইল, ঠিকানা আর আইটেম লাগবে' });
+      var cust = null;
+      if (body.customerMobile || body.customerPin) {
+        cust = verifyCustomer_(body.customerMobile, body.customerPin);
+        if (!cust) return json_({ ok: false, error: 'মোবাইল নম্বর বা PIN ঠিক নয়' });
+      }
       var bill = calcBill_(body.items, { customerDiscount: true, promoCode: body.promoCode });
       if (bill.error) return json_({ ok: false, error: bill.error });
       var id = newId_('ORD');
       appendByHeaders_('Orders', {
         'ID': id, 'সময়': now_(), 'নাম': body.name, 'মোবাইল': "'" + body.mobile,
-        'ঠিকানা': body.address, 'আইটেম': itemText_(bill.items),
+        'ঠিকানা': body.address, 'আইটেম': itemText_(bill.items), 'কাস্টমার মোবাইল': cust ? "'" + cust.mobile : '',
         'উপমোট (৳)': bill.subtotal, 'ছাড় (৳)': bill.discount,
         'ভ্যাট হার (%)': bill.vatRate, 'ভ্যাট (৳)': bill.vatAmount,
         'মোট (৳)': bill.total, 'অবস্থা': 'নতুন',
@@ -357,8 +412,15 @@ function doPost(e) {
       if (!body.name || !body.mobile || !body.date || !body.time || !body.people)
         return json_({ ok: false, error: 'সব তথ্য দিন' });
       var bid = newId_('BKG');
-      sheet_('Bookings').appendRow([bid, now_(), body.name, "'" + body.mobile,
-        body.date, body.time, Number(body.people) || 1, 'নতুন']);
+      var bcust = null;
+      if (body.customerMobile || body.customerPin) {
+        bcust = verifyCustomer_(body.customerMobile, body.customerPin);
+        if (!bcust) return json_({ ok: false, error: 'মোবাইল নম্বর বা PIN ঠিক নয়' });
+      }
+      appendByHeaders_('Bookings', { 'ID': bid, 'সময়': now_(), 'নাম': body.name,
+        'মোবাইল': "'" + body.mobile, 'তারিখ': body.date, 'সময় (বুকিং)': body.time,
+        'কয়জন': Number(body.people) || 1, 'অবস্থা': 'নতুন',
+        'কাস্টমার মোবাইল': bcust ? "'" + bcust.mobile : '' });
       return json_({ ok: true, id: bid });
     }
 
@@ -371,6 +433,51 @@ function doPost(e) {
         subtotal: pb.subtotal, vatRate: pb.vatRate, vatAmount: pb.vatAmount, total: pb.total });
     }
     if (action === 'publicSettings') return json_({ ok: true, settings: publicSettings_() });
+
+
+    // ---- Customer account ----
+    if (action === 'registerCustomer') {
+      var rm = normalizeMobile_(body.mobile), rpin = String(body.pin || '');
+      if (!validMobile_(rm)) return json_({ ok: false, error: 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)' });
+      if (!/^[0-9]{4,}$/.test(rpin)) return json_({ ok: false, error: 'PIN কমপক্ষে ৪ সংখ্যার হতে হবে' });
+      if (findCustomer_(rm)) return json_({ ok: false, error: 'এই নম্বরে আগেই account আছে — login করুন' });
+      var salt = Utilities.getUuid();
+      appendByHeaders_('Customers', { 'মোবাইল': "'" + rm,
+        'নাম': String(body.name || '').trim().slice(0, 80),
+        'PIN হ্যাশ': hashPin_(rpin, salt), 'Salt': salt, 'তৈরি': now_() });
+      return json_({ ok: true, mobile: rm, name: String(body.name || '').trim() });
+    }
+    if (action === 'loginCustomer') {
+      var lc = verifyCustomer_(body.mobile, body.pin);
+      if (!lc) return json_({ ok: false, error: 'মোবাইল নম্বর বা PIN ঠিক নয়' });
+      return json_({ ok: true, mobile: lc.mobile, name: lc.name });
+    }
+    if (action === 'myOrders') {
+      var mc = verifyCustomer_(body.mobile, body.pin);
+      if (!mc) return json_({ ok: false, error: 'মোবাইল নম্বর বা PIN ঠিক নয়' });
+      var myO = rowsAsObjects_('Orders', 500).filter(function (r) { return belongsTo_(r, mc.mobile); }).map(publicOrder_);
+      var myB = rowsAsObjects_('Bookings', 500).filter(function (r) { return belongsTo_(r, mc.mobile); }).map(publicBooking_);
+      return json_({ ok: true, mobile: mc.mobile, name: mc.name, orders: myO, bookings: myB });
+    }
+    if (action === 'cancelMyOrder' || action === 'cancelMyBooking') {
+      var cc = verifyCustomer_(body.mobile, body.pin);
+      if (!cc) return json_({ ok: false, error: 'মোবাইল নম্বর বা PIN ঠিক নয়' });
+      var isOrder = action === 'cancelMyOrder';
+      var csh = sheet_(isOrder ? 'Orders' : 'Bookings');
+      var vals = csh.getDataRange().getValues(), head = vals[0];
+      for (var ci = 1; ci < vals.length; ci++) {
+        if (String(vals[ci][0]) !== String(body.id)) continue;
+        var obj = {}; head.forEach(function (h, idx) { obj[h] = vals[ci][idx]; });
+        if (!belongsTo_(obj, cc.mobile)) return json_({ ok: false, error: 'পাওয়া যায়নি' });
+        if (String(obj['অবস্থা']) !== 'নতুন')
+          return json_({ ok: false, error: 'এখন আর বাতিল করা যাবে না — দোকানে ফোন করুন' });
+        if (isOrder && String(obj['পেমেন্ট অবস্থা'] || '') === 'পরিশোধিত')
+          return json_({ ok: false, error: 'পেমেন্ট হয়ে গেছে — বাতিল করা যাবে না' });
+        csh.getRange(ci + 1, head.indexOf('অবস্থা') + 1).setValue('বাতিল');
+        return json_({ ok: true, id: String(body.id), status: 'বাতিল' });
+      }
+      return json_({ ok: false, error: 'পাওয়া যায়নি' });
+    }
 
     // ---- Owner actions (PIN লাগবে) ----
     var pinCheck = checkPin_(body.pin);

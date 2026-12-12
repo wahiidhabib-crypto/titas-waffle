@@ -166,6 +166,43 @@ button:disabled{opacity:.55;cursor:not-allowed}
     </form>
   </section>
 
+
+  <section id="view-account" class="view">
+    <h2>আমার অ্যাকাউন্ট</h2>
+    <div id="accountGuest">
+      <div class="tabs">
+        <button class="btn small" id="tabLogin" type="button">Login</button>
+        <button class="btn small ghost" id="tabRegister" type="button">নতুন account</button>
+      </div>
+      <form class="glass" id="loginForm" style="display:flex;flex-direction:column;gap:12px">
+        <div><label>মোবাইল নম্বর</label><input name="mobile" required inputmode="tel" placeholder="01XXXXXXXXX"></div>
+        <div><label>PIN</label><input name="pin" type="password" inputmode="numeric" required></div>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="remember" checked style="width:auto"> এই ফোনে login মনে রাখুন</label>
+        <button class="btn" type="submit">Login করুন</button>
+      </form>
+      <form class="glass" id="registerForm" style="display:none;flex-direction:column;gap:12px">
+        <div><label>আপনার নাম</label><input name="name" required></div>
+        <div><label>মোবাইল নম্বর</label><input name="mobile" required inputmode="tel" placeholder="01XXXXXXXXX"></div>
+        <div><label>নিজের PIN বানান (কমপক্ষে ৪ সংখ্যা)</label><input name="pin" type="password" inputmode="numeric" minlength="4" required></div>
+        <div class="hint">PIN মনে রাখুন — পরে এই নম্বর আর PIN দিয়েই নিজের order দেখতে পারবেন।</div>
+        <button class="btn" type="submit">Account খুলুন</button>
+      </form>
+    </div>
+    <div id="accountBody" style="display:none">
+      <div class="glass" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><b id="accountName"></b><div class="hint" id="accountMobile"></div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn small ghost" id="myOrdersRefresh" type="button">রিফ্রেশ</button>
+          <button class="btn small ghost" id="customerLogout" type="button">Logout</button>
+        </div>
+      </div>
+      <h3>আমার অর্ডার</h3>
+      <div id="myOrdersList"><p>Loading…</p></div>
+      <h3>আমার টেবিল বুকিং</h3>
+      <div id="myBookingsList"></div>
+    </div>
+  </section>
+
   <section id="view-owner" class="view">
     <h2>মালিক প্যানেল</h2>
     <form class="glass" id="pinForm">
@@ -202,6 +239,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <nav>
   <button class="btn" id="navMenu">মেনু</button>
   <button class="btn ghost" id="navBooking">টেবিল বুকিং</button>
+  <button class="btn ghost" id="navAccount">আমার অ্যাকাউন্ট</button>
 </nav>
 
 <div class="modal" id="checkoutModal"><div class="sheet">
@@ -406,13 +444,15 @@ function renderCartbar(){
   $('#cartInfo').textContent=n+'টি আইটেম • '+money(bill.total);
 }
 function showView(v){
-  ['menu','booking','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
+  ['menu','booking','account','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
   $('#navMenu').className='btn'+(v==='menu'?'':' ghost');
   $('#navBooking').className='btn'+(v==='booking'?'':' ghost');
+  $('#navAccount').className='btn'+(v==='account'?'':' ghost');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 $('#navMenu').onclick=()=>showView('menu');
 $('#navBooking').onclick=()=>showView('booking');
+$('#navAccount').onclick=()=>{showView('account'); if(customer) loadMyOrders();};
 
 // hidden owner entry: logo 5 taps or #malik
 let taps=0,tapTimer=null;
@@ -421,6 +461,82 @@ function logoTap(){ taps++; clearTimeout(tapTimer); tapTimer=setTimeout(()=>taps
 $('#logoTop').onclick=logoTap; $('#logoHero').onclick=logoTap;
 function checkHash(){ if(location.hash==='#malik'){ showView('owner'); if(ownerPin) loadAdmin(); } }
 window.addEventListener('hashchange',checkHash); checkHash();
+
+
+// ---------- customer account ----------
+let customer=null;
+try{ customer=JSON.parse(localStorage.getItem('tw_customer')||'null'); }catch(e){ customer=null; }
+function normalizeMobile(m){ let s=String(m||'').replace(/[^0-9]/g,'');
+  if(s.startsWith('880')&&s.length>11)s=s.slice(3);
+  if(s.length===10&&s[0]==='1')s='0'+s; return s; }
+function saveCustomer(remember){
+  if(remember) localStorage.setItem('tw_customer',JSON.stringify(customer));
+  else localStorage.removeItem('tw_customer');
+}
+function renderAccount(){
+  $('#accountGuest').style.display=customer?'none':'block';
+  $('#accountBody').style.display=customer?'block':'none';
+  if(customer){ $('#accountName').textContent=customer.name||'আমার অ্যাকাউন্ট';
+    $('#accountMobile').textContent=customer.mobile; prefillCustomer(); }
+}
+function prefillCustomer(){
+  if(!customer) return;
+  const of=$('#orderForm'), bf=$('#bookingForm');
+  if(of){ if(!of.name.value)of.name.value=customer.name||'';
+    if(!of.mobile.value)of.mobile.value=customer.mobile;
+    if(customer.address&&!of.address.value)of.address.value=customer.address; }
+  if(bf){ if(!bf.name.value)bf.name.value=customer.name||'';
+    if(!bf.mobile.value)bf.mobile.value=customer.mobile; }
+}
+$('#tabLogin').onclick=()=>{ $('#loginForm').style.display='flex'; $('#registerForm').style.display='none';
+  $('#tabLogin').className='btn small'; $('#tabRegister').className='btn small ghost'; };
+$('#tabRegister').onclick=()=>{ $('#loginForm').style.display='none'; $('#registerForm').style.display='flex';
+  $('#tabRegister').className='btn small'; $('#tabLogin').className='btn small ghost'; };
+$('#registerForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
+  const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
+  try{ const d=await api({action:'registerCustomer',name:f.get('name'),mobile,pin});
+    customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(true);
+    toast('Account খোলা হয়েছে!'); renderAccount(); loadMyOrders();
+  }catch(err){ toast(err.message); } };
+$('#loginForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
+  const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
+  try{ const d=await api({action:'loginCustomer',mobile,pin});
+    customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(!!f.get('remember'));
+    toast('Login হয়েছে!'); renderAccount(); loadMyOrders();
+  }catch(err){ toast(err.message); } };
+$('#customerLogout').onclick=()=>{ customer=null; localStorage.removeItem('tw_customer');
+  renderAccount(); toast('Logout হয়েছে'); };
+$('#myOrdersRefresh').onclick=()=>loadMyOrders();
+async function loadMyOrders(){
+  if(!customer) return;
+  $('#myOrdersList').innerHTML='<p>Loading…</p>';
+  try{
+    const d=await api({action:'myOrders',mobile:customer.mobile,pin:customer.pin});
+    customer.name=d.name||customer.name;
+    $('#myOrdersList').innerHTML=(d.orders||[]).map(o=>
+      '<div class="glass" style="margin-bottom:10px"><div class="line"><b>'+esc(o.id)+'</b><b>'+esc(o.status)+'</b></div>'+
+      '<div class="hint">'+esc(o.time)+'</div><div>'+esc(o.items)+'</div>'+
+      '<div class="line"><span>সর্বমোট</span><b>'+money(o.total)+'</b></div>'+
+      '<div class="line"><span>পেমেন্ট</span><b>'+esc(o.paymentStatus)+(o.paymentMethod?' ('+esc(o.paymentMethod)+')':'')+'</b></div>'+
+      (o.status==='নতুন'&&o.paymentStatus!=='পরিশোধিত'
+        ?'<button class="btn small ghost" data-cancel-order="'+esc(o.id)+'">অর্ডার বাতিল করুন</button>':'')+
+      '</div>').join('')||'<p>এখনো কোনো order নেই</p>';
+    $('#myBookingsList').innerHTML=(d.bookings||[]).map(b=>
+      '<div class="glass" style="margin-bottom:10px"><div class="line"><b>'+esc(b.id)+'</b><b>'+esc(b.status)+'</b></div>'+
+      '<div>'+esc(b.date)+' • '+esc(b.bookingTime)+' • '+esc(b.people)+' জন</div>'+
+      (b.status==='নতুন'?'<button class="btn small ghost" data-cancel-booking="'+esc(b.id)+'">বুকিং বাতিল করুন</button>':'')+
+      '</div>').join('')||'<p>কোনো বুকিং নেই</p>';
+    document.querySelectorAll('[data-cancel-order]').forEach(b=>b.onclick=()=>cancelMine('cancelMyOrder',b.dataset.cancelOrder,'অর্ডার'));
+    document.querySelectorAll('[data-cancel-booking]').forEach(b=>b.onclick=()=>cancelMine('cancelMyBooking',b.dataset.cancelBooking,'বুকিং'));
+  }catch(err){ $('#myOrdersList').innerHTML='<p>'+esc(err.message)+'</p>'; }
+}
+async function cancelMine(action,id,label){
+  if(!confirm(label+' বাতিল করবেন?')) return;
+  try{ await api({action,mobile:customer.mobile,pin:customer.pin,id});
+    toast(label+' বাতিল হয়েছে'); loadMyOrders();
+  }catch(err){ toast(err.message); }
+}
+renderAccount();
 
 // checkout
 function renderCheckout(){
@@ -434,7 +550,7 @@ $('#checkoutOpen').onclick=()=>{
   appliedPromo=''; promoDiscount=null;
   if($('#promoInput')) $('#promoInput').value='';
   if($('#promoMsg')) $('#promoMsg').textContent='';
-  renderCheckout();
+  renderCheckout(); prefillCustomer();
   $('#checkoutModal').classList.add('on');
 };
 $('#promoApply').onclick=async()=>{
@@ -455,8 +571,10 @@ $('#orderForm').onsubmit=async e=>{
     const d=await api({action:'order',name:f.get('name'),mobile:f.get('mobile'),address:f.get('address'),
       paymentMethod:f.get('paymentMethod')||'ক্যাশ',
       items:cartItems(cart),promoCode:appliedPromo||undefined,
+      customerMobile:customer?customer.mobile:undefined,customerPin:customer?customer.pin:undefined,
       subtotal:bill.subtotal,discount:bill.discount,vatRate:bill.vatRate,
       vatAmount:bill.vatAmount,total:bill.total});
+    if(customer){customer.address=f.get('address'); if(localStorage.getItem('tw_customer'))saveCustomer(true);}
     toast('অর্ডার পাঠানো হয়েছে! অর্ডার নং: '+d.id+' • সর্বমোট: '+money(d.total));
     cart={}; renderMenu(); renderCartbar(); e.target.reset();
     $('#checkoutModal').classList.remove('on');
@@ -466,7 +584,8 @@ $('#bookingForm').onsubmit=async e=>{
   e.preventDefault(); const f=new FormData(e.target);
   try{
     const d=await api({action:'booking',name:f.get('name'),mobile:f.get('mobile'),date:f.get('date'),
-      time:f.get('time'),people:Number(f.get('people'))});
+      time:f.get('time'),people:Number(f.get('people')),
+      customerMobile:customer?customer.mobile:undefined,customerPin:customer?customer.pin:undefined});
     toast('টেবিল বুকিং হয়েছে! নং: '+d.id); e.target.reset(); showView('menu');
   }catch(err){ toast(err.message); }
 };
