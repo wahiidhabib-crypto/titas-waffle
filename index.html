@@ -140,6 +140,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
   border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);cursor:pointer;font-weight:700}
 .paymethods input{width:auto}
 @media(max-width:520px){.paymethods{grid-template-columns:repeat(2,1fr)}}
+.orderhead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:14px;
+  padding:12px 14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+.orderhead:active{transform:scale(.99)}
+.orderhead .who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.orderhead .chev{font-size:13px;opacity:.9}
+.orderdetails{margin-top:10px}
+.badge.done{background:rgba(46,204,113,.30);border-color:rgba(46,204,113,.9);color:#d6ffe2}
+.badge.cancel{background:rgba(255,82,82,.28);border-color:rgba(255,138,138,.9);color:#ffd7d7}
 </style>
 </head>
 <body>
@@ -287,7 +296,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       </div>
       <div class="hint">টাকা পরে দিলেই হবে — এখানে শুধু পছন্দটা জানানো হচ্ছে।</div>
     </div>
-    <button class="btn" type="submit">অর্ডার পাঠান</button>
+    <button class="btn" type="submit" id="orderSubmitBtn">অর্ডার পাঠান</button>
     <button class="btn ghost" type="button" id="checkoutClose">বন্ধ করুন</button>
   </form>
 </div></div>
@@ -309,7 +318,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <input id="tenderTxn" placeholder="যেমন: বিকাশ TrxID"></div>
     <div class="line"><span>ফেরত দিতে হবে</span><b id="tenderChange">৳0</b></div>
     <div class="line" id="tenderDueLine" style="display:none"><span>আরো বাকি</span><b id="tenderDue">৳0</b></div>
-    <button class="btn" type="submit">পেমেন্ট সম্পন্ন করুন</button>
+    <button class="btn" type="submit" id="tenderSubmitBtn">পেমেন্ট সম্পন্ন করুন</button>
     <button class="btn ghost" type="button" id="tenderClose">বন্ধ করুন</button>
   </form>
 </div></div>
@@ -404,6 +413,40 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const configured = () => API_URL.startsWith('https://script.google.com/');
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3400); }
+
+// ---------- button sound (ছোট digital/robotic click, Web Audio — বাইরের file নেই) ----------
+let audioCtx=null, lastClickAt=0;
+function playClick(){
+  try{
+    const now=Date.now(); if(now-lastClickAt<45) return; lastClickAt=now;
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    if(!audioCtx) audioCtx=new AC();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const t=audioCtx.currentTime;
+    const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.type='square';
+    osc.frequency.setValueAtTime(1150,t);
+    osc.frequency.exponentialRampToValueAtTime(720,t+0.045);
+    gain.gain.setValueAtTime(0.035,t);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t+0.065);
+  }catch(e){ /* sound না হলেও কাজ চলবে */ }
+}
+document.addEventListener('click',e=>{
+  const b=e.target && e.target.closest ? e.target.closest('button') : null;
+  if(b && !b.disabled) playClick();
+},true);
+
+// double-submit protection flags
+let orderSubmitting=false, posSubmitting=false, tenderSubmitting=false;
+// order list state (মালিক + ক্যাশিয়ার দুই panel-এই একই)
+let ordersView='active'; const openOrderIds=new Set();
+function isCompletedOrder(r){
+  return String(r['পেমেন্ট অবস্থা']||'বাকি')==='পরিশোধিত'
+      || String(r['অবস্থা'])==='বাতিল'
+      || String(r['অবস্থা'])==='সম্পন্ন';
+}
 
 // falling leaves
 (function(){ const box=$('#leaves'); for(let i=0;i<16;i++){ const l=document.createElement('div'); l.className='leaf';
@@ -602,6 +645,7 @@ function renderCheckout(){
   $('#promoBox').style.display=showPromo?'block':'none';
 }
 $('#checkoutOpen').onclick=()=>{
+  if(orderSubmitting) return toast('অর্ডার পাঠানো হচ্ছে… একটু অপেক্ষা করুন');
   appliedPromo=''; promoDiscount=null;
   if($('#promoInput')) $('#promoInput').value='';
   if($('#promoMsg')) $('#promoMsg').textContent='';
@@ -628,7 +672,13 @@ function updOrderType(){
 }
 document.querySelectorAll('input[name="orderType"]').forEach(r=>r.onchange=updOrderType);
 $('#orderForm').onsubmit=async e=>{
-  e.preventDefault(); const f=new FormData(e.target);
+  e.preventDefault();
+  if(orderSubmitting) return; // একবার tap-এই order; বারবার tap-এ আর হবে না
+  if(!cartItems(cart).length) return toast('কার্ট খালি — আগে আইটেম select করুন');
+  orderSubmitting=true;
+  const submitBtn=$('#orderSubmitBtn');
+  submitBtn.disabled=true; submitBtn.textContent='অর্ডার পাঠানো হচ্ছে…';
+  const f=new FormData(e.target);
   try{
     const sub=cartTotal(cart), disc=customerDiscount(sub), bill=calcBill(sub,disc.amount);
     const oType=orderTypeVal();
@@ -645,6 +695,10 @@ $('#orderForm').onsubmit=async e=>{
     cart={}; renderMenu(); renderCartbar(); e.target.reset(); updOrderType();
     $('#checkoutModal').classList.remove('on');
   }catch(err){ toast(err.message); }
+  finally{ // success হলে cart খালি; নতুন item select করলে আবার নতুন order করা যাবে
+    orderSubmitting=false;
+    submitBtn.disabled=false; submitBtn.textContent='অর্ডার পাঠান';
+  }
 };
 $('#bookingForm').onsubmit=async e=>{
   e.preventDefault(); const f=new FormData(e.target);
@@ -762,8 +816,9 @@ function statusBtns(type,r){
 }
 function bindStatus(){
   document.querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{
+    if(b.disabled) return; b.disabled=true;
     try{ await api({action:'setStatus',pin:ownerPin,role:panelRole,type:b.dataset.type,id:b.dataset.id,status:b.dataset.status}); loadAdmin(); }
-    catch(err){ toast(err.message); }
+    catch(err){ toast(err.message); b.disabled=false; }
   });
 }
 function orderReceiptData(r,kind){
@@ -782,11 +837,23 @@ function orderReceiptData(r,kind){
     txnId:String(r['লেনদেন নং']||'').replace(/^'/,'')};
 }
 function renderOrders(){
-  $('#tab-orders').innerHTML=(admin.orders||[]).map((r,i)=>{
+  const all=(admin.orders||[]).map((r,i)=>({r,i}));
+  const active=all.filter(x=>!isCompletedOrder(x.r));
+  const done=all.filter(x=>isCompletedOrder(x.r));
+  const list=ordersView==='done'?done:active;
+  const card=({r,i})=>{
     const paid=String(r['পেমেন্ট অবস্থা']||'বাকি')==='পরিশোধিত';
-    return '<div class="glass rec'+(String(r['অবস্থা'])==='বাতিল'?' cancelcard':paid?' paidcard':'')+'"><div class="hd"><b>'+esc(r['ID'])+'</b>'+
-    '<span><span class="badge">'+esc(r['অবস্থা'])+'</span> '+
-    '<span class="badge '+(paid?'paid':'due')+'">'+(paid?'পরিশোধিত':'বাকি')+'</span></span></div>'+
+    const cancelled=String(r['অবস্থা'])==='বাতিল';
+    const completed=isCompletedOrder(r);
+    const open=openOrderIds.has(String(r['ID']));
+    return '<div class="glass rec'+(cancelled?' cancelcard':paid?' paidcard':'')+'">'+
+    '<button type="button" class="orderhead" data-order-toggle="'+esc(r['ID'])+'" aria-expanded="'+open+'">'+
+      '<span class="who"><b>'+esc(r['ID'])+'</b><span>'+esc(r['নাম']||'')+'</span></span>'+
+      '<span class="who"><span class="badge">'+esc(r['অবস্থা'])+'</span>'+
+      '<span class="badge '+(paid?'paid':'due')+'">'+(paid?'পরিশোধিত':'বাকি')+'</span>'+
+      (completed?'<span class="badge '+(cancelled?'cancel':'done')+'">সম্পন্ন</span>':'')+
+      '<span class="chev">'+(open?'▲ বন্ধ':'▼ বিস্তারিত')+'</span></span></button>'+
+    '<div class="orderdetails" style="display:'+(open?'block':'none')+'">'+
     '<div>'+esc(r['সময়'])+'<br>নাম: '+esc(r['নাম'])+' • মোবাইল: '+esc(String(r['মোবাইল']).replace(/^'/,''))+
     '<br>অর্ডারের ধরন: <b>'+esc(r['অর্ডারের ধরন']||'ডেলিভারি')+'</b>'+
     (r['ঠিকানা']?'<br>'+esc((r['অর্ডারের ধরন']||'')==='টেবিলে বসে খাবো'?r['ঠিকানা']:'ঠিকানা: '+r['ঠিকানা']):'')+
@@ -801,13 +868,25 @@ function renderOrders(){
       '<br>পেমেন্ট সময়: '+esc(r['পেমেন্ট সময়']||''):'')+
     '</div>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+statusBtns('order',r)+
-    (paid?'':'<button class="btn small" data-tender="'+i+'">টেন্ডার / পেমেন্ট নিন</button>')+
+    (!paid&&!cancelled?'<button class="btn small" data-tender="'+i+'">টেন্ডার / পেমেন্ট নিন</button>':'')+
     '<button class="btn small" data-print-order="'+i+'">অর্ডার রসিদ প্রিন্ট</button>'+
     '<button class="btn small" data-print-order80="'+i+'">অর্ডার রসিদ 80mm</button>'+
     (paid?'<button class="btn small" data-print-pay="'+i+'">পেমেন্ট রসিদ প্রিন্ট</button>'+
           '<button class="btn small" data-print-pay80="'+i+'">পেমেন্ট রসিদ 80mm</button>':'')+
-    '</div></div>';
-  }).join('')||'<p>কোনো অর্ডার নেই</p>';
+    '</div></div></div>';
+  };
+  $('#tab-orders').innerHTML=
+    '<div class="tabs" style="margin-top:0">'+
+    '<button class="btn small'+(ordersView==='active'?'':' ghost')+'" data-orders-view="active">চলমান অর্ডার ('+active.length+')</button>'+
+    '<button class="btn small'+(ordersView==='done'?'':' ghost')+'" data-orders-view="done">সম্পন্ন অর্ডার ('+done.length+')</button></div>'+
+    (list.map(card).join('') ||
+      (ordersView==='done'?'<p>কোনো সম্পন্ন অর্ডার নেই</p>':'<p>কোনো চলমান অর্ডার নেই</p>'));
+  document.querySelectorAll('[data-orders-view]').forEach(b=>b.onclick=()=>{ordersView=b.dataset.ordersView;renderOrders();});
+  document.querySelectorAll('[data-order-toggle]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.orderToggle;
+    if(openOrderIds.has(id)) openOrderIds.delete(id); else openOrderIds.add(id);
+    renderOrders();
+  });
   bindStatus();
   document.querySelectorAll('[data-print-order]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(admin.orders[b.dataset.printOrder],'order'),false));
   document.querySelectorAll('[data-print-order80]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(admin.orders[b.dataset.printOrder80],'order'),true));
@@ -843,11 +922,14 @@ $('#tenderPaid').oninput=updTender;
 $('#tenderClose').onclick=()=>$('#tenderModal').classList.remove('on');
 $('#tenderForm').onsubmit=async e=>{
   e.preventDefault();
-  if(!tenderOrder) return;
+  if(tenderSubmitting||!tenderOrder) return;
   const r=tenderOrder, total=Number(r['মোট (৳)'])||0;
   const method=tenderMethod(), paid=Number($('#tenderPaid').value)||0;
   const txnId=method==='ক্যাশ'?'':$('#tenderTxn').value.trim();
   if(paid<total) return toast('দেওয়া টাকা মোটের চেয়ে কম');
+  tenderSubmitting=true;
+  const tenderBtn=$('#tenderSubmitBtn');
+  tenderBtn.disabled=true; tenderBtn.textContent='পেমেন্ট হচ্ছে…';
   try{
     const d=await api({action:'tenderOrder',pin:ownerPin,role:panelRole,id:r['ID'],method,paid,txnId});
     $('#tenderModal').classList.remove('on');
@@ -856,8 +938,9 @@ $('#tenderForm').onsubmit=async e=>{
     tenderOrder=null;
     await loadAdmin();
     showReceipt(rec);
-    toast('পেমেন্ট সম্পন্ন হয়েছে');
+    toast('পেমেন্ট সম্পন্ন হয়েছে — অর্ডার সম্পন্ন তালিকায় গেছে');
   }catch(err){ toast(err.message); }
+  finally{ tenderSubmitting=false; tenderBtn.disabled=false; tenderBtn.textContent='পেমেন্ট সম্পন্ন করুন'; }
 };
 function renderBookings(){
   $('#tab-bookings').innerHTML=(admin.bookings||[]).map(r=>
@@ -904,8 +987,8 @@ function renderPOS(){
     '<button class="btn small ghost" id="posOrderPrint">অর্ডার রসিদ প্রিন্ট</button>'+
     '<button class="btn small ghost" id="posOrderPrint80">অর্ডার রসিদ 80mm</button></div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
-    '<button class="btn ghost" id="posSubmit" style="flex:1">অর্ডার submit করুন (পেমেন্ট পরে)</button>'+
-    '<button class="btn" id="posSave" style="flex:1">টেন্ডার / বিক্রি সম্পন্ন করুন</button></div></div>';
+    '<button class="btn ghost" id="posSubmit" style="flex:1"'+(posSubmitting?' disabled':'')+'>'+(posSubmitting?'অপেক্ষা করুন…':'অর্ডার submit করুন (পেমেন্ট পরে)')+'</button>'+
+    '<button class="btn" id="posSave" style="flex:1"'+(posSubmitting?' disabled':'')+'>'+(posSubmitting?'অপেক্ষা করুন…':'টেন্ডার / বিক্রি সম্পন্ন করুন')+'</button></div></div>';
   const billNow=()=>calcBill(sub,discountOf(sub,posDiscType,posDiscVal));
   const upd=()=>{
     posDiscType=$('#posDiscType').value;
@@ -940,10 +1023,14 @@ function renderPOS(){
   $('#posOrderPrint').onclick=()=>items.length?printReceipt(posOrderReceipt(),false):toast('আইটেম যোগ করুন');
   $('#posOrderPrint80').onclick=()=>items.length?printReceipt(posOrderReceipt(),true):toast('আইটেম যোগ করুন');
   upd();
-  document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{posCart[b.dataset.pos]=(posCart[b.dataset.pos]||0)+1;renderPOS();});
-  document.querySelectorAll('[data-posdec]').forEach(b=>b.onclick=()=>{const id=b.dataset.posdec;posCart[id]--;if(posCart[id]<=0)delete posCart[id];renderPOS();});
+  document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{if(posSubmitting)return;posCart[b.dataset.pos]=(posCart[b.dataset.pos]||0)+1;renderPOS();});
+  document.querySelectorAll('[data-posdec]').forEach(b=>b.onclick=()=>{if(posSubmitting)return;const id=b.dataset.posdec;posCart[id]--;if(posCart[id]<=0)delete posCart[id];renderPOS();});
   $('#posSubmit').onclick=async()=>{
+    if(posSubmitting) return; // বারবার tap-এ double order হবে না
     if(!items.length) return toast('আইটেম যোগ করুন');
+    posSubmitting=true;
+    const sb=$('#posSubmit'), vb=$('#posSave');
+    sb.disabled=true; vb.disabled=true; sb.textContent='অর্ডার submit হচ্ছে…';
     const bill=billNow(), method=$('#posMethod').value, type=posOrderType, tableNo=posTableNo.trim();
     const name=posCustName.trim()||'কাউন্টার', mobile=posCustMobile.trim(), address=posCustAddress.trim();
     const label=posDiscType==='percent'&&posDiscVal>0?'ছাড় ('+posDiscVal+'%)':'ছাড়';
@@ -963,8 +1050,13 @@ function renderPOS(){
         address:type==='টেবিলে বসে খাবো'&&tableNo?'টেবিল নং: '+tableNo:address});
       loadAdmin();
     }catch(err){ toast(err.message); }
+    finally{ posSubmitting=false;
+      const sb2=$('#posSubmit'), vb2=$('#posSave');
+      if(sb2){sb2.disabled=false;sb2.textContent='অর্ডার submit করুন (পেমেন্ট পরে)';}
+      if(vb2){vb2.disabled=false;vb2.textContent='টেন্ডার / বিক্রি সম্পন্ন করুন';} }
   };
   $('#posSave').onclick=async()=>{
+    if(posSubmitting) return; // বারবার tap-এ double বিক্রি হবে না
     if(!items.length) return toast('আইটেম যোগ করুন');
     const bill=billNow(), paid=Number($('#posPaid').value)||bill.total,
       change=round2(Math.max(0,paid-bill.total)), method=$('#posMethod').value;
@@ -972,6 +1064,9 @@ function renderPOS(){
     const txnId=method==='ক্যাশ'?'':$('#posTxn').value.trim();
     if(paid<bill.total) return toast('দেওয়া টাকা মোটের চেয়ে কম');
     const label=posDiscType==='percent'&&posDiscVal>0?'ছাড় ('+posDiscVal+'%)':'ছাড়';
+    posSubmitting=true;
+    const sb=$('#posSubmit'), vb=$('#posSave');
+    sb.disabled=true; vb.disabled=true; vb.textContent='বিক্রি হচ্ছে…';
     try{
       const d=await api({action:'sale',pin:ownerPin,role:panelRole,items,
         discountType:posDiscType,discountValue:posDiscVal,
@@ -989,6 +1084,10 @@ function renderPOS(){
         address:posOrderType==='টেবিলে বসে খাবো'&&posTableNo.trim()?'টেবিল নং: '+posTableNo.trim():''});
       loadAdmin();
     }catch(err){ toast(err.message); }
+    finally{ posSubmitting=false;
+      const sb2=$('#posSubmit'), vb2=$('#posSave');
+      if(sb2){sb2.disabled=false;sb2.textContent='অর্ডার submit করুন (পেমেন্ট পরে)';}
+      if(vb2){vb2.disabled=false;vb2.textContent='টেন্ডার / বিক্রি সম্পন্ন করুন';} }
   };
 }
 let reportFrom='', reportTo='';
