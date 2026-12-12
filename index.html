@@ -149,9 +149,24 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .orderdetails{margin-top:10px}
 .badge.done{background:rgba(46,204,113,.30);border-color:rgba(46,204,113,.9);color:#d6ffe2}
 .badge.cancel{background:rgba(255,82,82,.28);border-color:rgba(255,138,138,.9);color:#ffd7d7}
+/* pull-to-refresh: browser-এর নিজের pull/exit আচরণ বন্ধ, আমাদেরটাই চলবে */
+html,body{overscroll-behavior-y:none}
+#ptr{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-70px);z-index:90;
+display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.95);color:#2e0a4e;font-weight:700;font-size:14px;
+padding:9px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;
+transition:transform .25s ease,opacity .25s ease;white-space:nowrap}
+#ptr.show{opacity:1}
+#ptr .spin{width:18px;height:18px;border-radius:50%;border:3px solid rgba(74,20,140,.25);
+border-top-color:#4a148c;flex:none}
+#ptr.refreshing .spin{animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
+.shopstatus{text-align:center;font-weight:700}
+.shopstatus.open{background:rgba(20,120,70,.35);border-color:rgba(80,255,170,.55)}
+.shopstatus.closed{background:rgba(140,25,25,.40);border-color:rgba(255,110,110,.6)}
 </style>
 </head>
 <body>
+<div id="ptr"><span class="spin" id="ptrSpin"></span><span id="ptrText">নিচে টানুন refresh করতে</span></div>
 <div id="leaves"></div>
 <header>
   <img id="logoTop" alt="তিতাস Waffle & Crispy লোগো">
@@ -169,12 +184,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </div>
 
   <section id="view-menu" class="view on">
+    <div class="glass notice shopstatus shopStatus"></div>
     <div class="cats" id="cats"></div>
     <div class="grid" id="menuGrid"></div>
   </section>
 
   <section id="view-booking" class="view">
     <h2>টেবিল বুকিং</h2>
+    <div class="glass notice shopstatus shopStatus"></div>
     <form class="glass" id="bookingForm">
       <div><label>আপনার নাম</label><input name="name" required></div>
       <div><label>মোবাইল নম্বর</label><input name="mobile" required inputmode="tel" placeholder="01XXXXXXXXX"></div>
@@ -462,12 +479,12 @@ async function api(payload){
 }
 async function loadMenu(){
   try{ const c=JSON.parse(localStorage.getItem('tw_menu_cache')||'null');
-    if(c&&c.menu&&c.menu.length){ menu=c.menu; if(c.settings)settings={...settings,...c.settings}; renderCats(); renderMenu(); } }catch(e){}
+    if(c&&c.menu&&c.menu.length){ menu=c.menu; if(c.settings){ const cs={...c.settings}; delete cs.dhakaMinutes; delete cs.shopOpen; settings={...settings,...cs}; } renderCats(); renderMenu(); } }catch(e){}
   if(configured()){
     try{ const r=await fetch(API_URL+'?action=menu'); const d=await r.json();
       if(d.ok && d.menu.length) menu=d.menu;
-      if(d.ok && d.settings) settings={...settings,...d.settings};
-      try{ localStorage.setItem('tw_menu_cache',JSON.stringify({menu:d.menu,settings:d.settings})); }catch(e){} }
+      if(d.ok && d.settings){ settings={...settings,...d.settings}; captureShopTime(d.settings); }
+      try{ const cacheSettings={...(d.settings||{})}; delete cacheSettings.dhakaMinutes; delete cacheSettings.shopOpen; localStorage.setItem('tw_menu_cache',JSON.stringify({menu:d.menu,settings:cacheSettings})); }catch(e){} }
     catch(e){ /* demo menu থাকে */ }
   } else { $('#setupNotice').style.display='block'; }
   renderCats(); renderMenu();
@@ -646,6 +663,7 @@ function renderCheckout(){
 }
 $('#checkoutOpen').onclick=()=>{
   if(orderSubmitting) return toast('অর্ডার পাঠানো হচ্ছে… একটু অপেক্ষা করুন');
+  if(!shopIsOpen()){ renderShopStatus(); return toast(SHOP_CLOSED_MSG); }
   appliedPromo=''; promoDiscount=null;
   if($('#promoInput')) $('#promoInput').value='';
   if($('#promoMsg')) $('#promoMsg').textContent='';
@@ -675,6 +693,7 @@ $('#orderForm').onsubmit=async e=>{
   e.preventDefault();
   if(orderSubmitting) return; // একবার tap-এই order; বারবার tap-এ আর হবে না
   if(!cartItems(cart).length) return toast('কার্ট খালি — আগে আইটেম select করুন');
+  if(!shopIsOpen()){ renderShopStatus(); return toast(SHOP_CLOSED_MSG); }
   orderSubmitting=true;
   const submitBtn=$('#orderSubmitBtn');
   submitBtn.disabled=true; submitBtn.textContent='অর্ডার পাঠানো হচ্ছে…';
@@ -701,7 +720,9 @@ $('#orderForm').onsubmit=async e=>{
   }
 };
 $('#bookingForm').onsubmit=async e=>{
-  e.preventDefault(); const f=new FormData(e.target);
+  e.preventDefault();
+  if(!shopIsOpen()){ renderShopStatus(); return toast(SHOP_CLOSED_MSG); }
+  const f=new FormData(e.target);
   try{
     const d=await api({action:'booking',name:f.get('name'),mobile:f.get('mobile'),date:f.get('date'),
       time:f.get('time'),people:Number(f.get('people')),
@@ -790,7 +811,7 @@ async function loadAdmin(){
   try{
     admin=await api({action:'adminData',pin:ownerPin,role:panelRole});
     if(admin.menu && admin.menu.length) menu=admin.menu;
-    if(admin.settings) settings={...settings,...admin.settings};
+    if(admin.settings){ settings={...settings,...admin.settings}; captureShopTime(admin.settings); }
     if(settings.discountEnabled && settings.discountMode==='overall' && !posDiscVal){
       posDiscType=settings.discountType; posDiscVal=settings.discountValue;
     }
@@ -1411,6 +1432,111 @@ function renderSettings(){
     }catch(err){ toast(err.message); }
   };
 }
+
+// ---------- দোকানের সময়: সকাল ৭টা – সন্ধ্যা ৭টা (Bangladesh time, Asia/Dhaka) ----------
+// customer শুধু এই সময়ে order/booking করতে পারবে; মালিক/ক্যাশিয়ার panel ও POS-এ বাধা নেই।
+// আসল check backend-এও আছে (server-এর Dhaka সময়), তাই ফোনের ঘড়ি বদলাইয়া ফাঁকি দেওয়া যাবে না।
+const SHOP_OPEN_MIN=7*60, SHOP_CLOSE_MIN=19*60;
+const SHOP_CLOSED_MSG='দোকান এখন বন্ধ, সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে';
+let serverDhakaMin=null, serverDhakaAt=0;
+function captureShopTime(s){
+  if(s && typeof s.dhakaMinutes==='number'){
+    serverDhakaMin=s.dhakaMinutes; serverDhakaAt=Date.now(); renderShopStatus();
+  }
+}
+function dhakaMinutesNow(){
+  // server থেকে পাওয়া Dhaka সময় + তারপর যতক্ষণ গেছে — ফোনের ঘড়ি যাই হোক, ঠিক থাকে
+  if(serverDhakaMin!==null) return (serverDhakaMin+(Date.now()-serverDhakaAt)/60000)%1440;
+  try{
+    const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date());
+    let h=0,m=0;
+    p.forEach(x=>{ if(x.type==='hour')h=parseInt(x.value,10)%24; if(x.type==='minute')m=parseInt(x.value,10); });
+    return h*60+m;
+  }catch(e){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
+}
+function shopIsOpen(){ const m=dhakaMinutesNow(); return m>=SHOP_OPEN_MIN && m<SHOP_CLOSE_MIN; }
+function renderShopStatus(){
+  const open=shopIsOpen();
+  document.querySelectorAll('.shopStatus').forEach(el=>{
+    el.className='glass notice shopstatus shopStatus '+(open?'open':'closed');
+    el.textContent=open
+      ? '🟢 দোকান এখন খোলা আছে • সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে'
+      : '🔴 দোকান এখন বন্ধ • সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে';
+  });
+}
+renderShopStatus();
+setInterval(renderShopStatus,30000);
+
+// ---------- pull-to-refresh: উপরে থেকে নিচে টানলে data refresh, page থেকে বের হবে না ----------
+// পুরা page reload হয় না, তাই customer/মালিক/ক্যাশিয়ার login ছুটে না।
+const PTR_THRESHOLD=62, PTR_MAX=105;
+let ptrStartY=null, ptrStartX=0, ptrPull=0, ptrActive=false, ptrRefreshing=false;
+const ptrBox=$('#ptr'), ptrText=$('#ptrText'), ptrSpin=$('#ptrSpin');
+function ptrSet(pull,text){
+  ptrBox.classList.add('show');
+  ptrBox.style.transform='translate(-50%,'+Math.round(-70+pull)+'px)';
+  ptrSpin.style.transform='rotate('+Math.round(pull*3)+'deg)';
+  if(text) ptrText.textContent=text;
+}
+function ptrHide(){
+  ptrBox.classList.remove('show','refreshing');
+  ptrBox.style.transition='';
+  ptrBox.style.transform='translate(-50%,-70px)';
+  ptrSpin.style.transform='';
+}
+async function refreshCurrentData(){
+  if($('#view-owner').classList.contains('on') && ownerPin &&
+     $('#ownerBody').style.display!=='none'){ await loadAdmin(); return; }
+  await loadMenu(); renderCartbar(); renderShopStatus();
+  if(customer && $('#view-account').classList.contains('on')) await loadMyOrders();
+}
+async function ptrDoRefresh(){
+  ptrRefreshing=true;
+  ptrBox.style.transition='';
+  ptrBox.classList.add('show','refreshing');
+  ptrBox.style.transform='translate(-50%,0px)';
+  ptrSpin.style.transform='';
+  ptrText.textContent='Refresh হচ্ছে…';
+  try{ await refreshCurrentData(); }catch(e){ /* load গুলা নিজেরাই error toast দেখায় */ }
+  ptrRefreshing=false;
+  ptrHide();
+}
+document.addEventListener('touchstart',e=>{
+  if(ptrRefreshing || e.touches.length!==1) return;
+  if(window.scrollY>0) return;                       // মাঝখানে থাকলে স্বাভাবিক scroll
+  if(document.querySelector('.modal.on')) return;    // modal খোলা থাকলে না
+  ptrStartY=e.touches[0].clientY; ptrStartX=e.touches[0].clientX;
+  ptrPull=0; ptrActive=false;
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(ptrStartY===null || ptrRefreshing || e.touches.length!==1) return;
+  const dy=e.touches[0].clientY-ptrStartY;
+  const dx=Math.abs(e.touches[0].clientX-ptrStartX);
+  if(!ptrActive){
+    if(dy<=0 || dx>dy || window.scrollY>0){ ptrStartY=null; return; }
+    if(dy<8) return;
+    ptrActive=true;
+    ptrBox.style.transition='none';
+  }
+  if(e.cancelable) e.preventDefault();               // page যেন টেনে বের না হয়ে যায়
+  ptrPull=Math.min(PTR_MAX,dy*0.65);
+  ptrSet(ptrPull, ptrPull>=PTR_THRESHOLD ? 'ছাড়লেই refresh' : 'নিচে টানুন refresh করতে');
+},{passive:false});
+let ptrSuppressClick=false;
+function ptrEnd(e){
+  if(ptrStartY===null) return;
+  const doRefresh=ptrActive && ptrPull>=PTR_THRESHOLD && e.type==='touchend';
+  if(ptrActive){ // টেনে ছাড়ার পর নিচের button-এ ভুল click যেন না পড়ে
+    ptrSuppressClick=true; setTimeout(()=>ptrSuppressClick=false,350);
+  }
+  ptrStartY=null; ptrActive=false; ptrPull=0;
+  if(doRefresh) ptrDoRefresh(); else ptrHide();
+}
+document.addEventListener('click',e=>{
+  if(ptrSuppressClick){ ptrSuppressClick=false; e.preventDefault(); e.stopPropagation(); }
+},true);
+document.addEventListener('touchend',ptrEnd,{passive:true});
+document.addEventListener('touchcancel',ptrEnd,{passive:true});
 
 loadMenu(); checkHash();
 </script>

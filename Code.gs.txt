@@ -108,6 +108,18 @@ function now_() {
 function today_() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 }
+// দোকানের সময়: সকাল ৭টা – সন্ধ্যা ৭টা (Bangladesh time)। customer order/booking শুধু এই সময়ে;
+// মালিক/ক্যাশিয়ার POS ও panel-এ এই বাধা নেই। Server-এর সময় দিয়ে check, ফোনের ঘড়ি বদলাইয়া ফাঁকি যাবে না।
+var SHOP_OPEN_HOUR = 7, SHOP_CLOSE_HOUR = 19;
+var SHOP_CLOSED_MSG = 'দোকান এখন বন্ধ, সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে';
+function dhakaMinutes_() {
+  var p = Utilities.formatDate(new Date(), TZ, 'HH:mm').split(':');
+  return Number(p[0]) * 60 + Number(p[1]);
+}
+function shopIsOpen_() {
+  var m = dhakaMinutes_();
+  return m >= SHOP_OPEN_HOUR * 60 && m < SHOP_CLOSE_HOUR * 60;
+}
 function newId_(prefix) {
   return prefix + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') +
     '-' + Math.floor(Math.random() * 900 + 100);
@@ -334,7 +346,9 @@ function publicSettings_() {
     vatEnabled: s.vatEnabled, vatRate: s.vatRate, vatIncluded: s.vatIncluded,
     discountEnabled: s.discountEnabled, discountMode: s.discountMode,
     discountType: s.discountType,
-    discountValue: s.discountMode === 'overall' ? s.discountValue : 0
+    discountValue: s.discountMode === 'overall' ? s.discountValue : 0,
+    shopOpen: shopIsOpen_(), shopOpenHour: SHOP_OPEN_HOUR, shopCloseHour: SHOP_CLOSE_HOUR,
+    dhakaMinutes: dhakaMinutes_()
   };
 }
 
@@ -455,6 +469,7 @@ function doPost(e) {
 
     // ---- Customer: order ----
     if (action === 'order') {
+      if (!shopIsOpen_()) return json_({ ok: false, error: SHOP_CLOSED_MSG });
       var orderType = String(body.orderType || 'ডেলিভারি').trim();
       if (['ডেলিভারি', 'টেকঅ্যাওয়ে (পার্সেল)', 'টেবিলে বসে খাবো'].indexOf(orderType) === -1)
         return json_({ ok: false, error: 'অর্ডারের ধরন ঠিক নয়' });
@@ -489,6 +504,7 @@ function doPost(e) {
 
     // ---- Customer: table booking ----
     if (action === 'booking') {
+      if (!shopIsOpen_()) return json_({ ok: false, error: SHOP_CLOSED_MSG });
       if (!body.name || !body.mobile || !body.date || !body.time || !body.people)
         return json_({ ok: false, error: 'সব তথ্য দিন' });
       var bid = newId_('BKG');
