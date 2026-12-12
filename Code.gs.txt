@@ -1,0 +1,574 @@
+/**
+ * তিতাস Waffle & Crispy — Google Apps Script backend
+ * Orders / Bookings / Sales / Menu সব Google Sheet-এ save হয়।
+ *
+ * সেটআপ (একবার):
+ * 1) এই code Apps Script-এ paste করে save করুন।
+ * 2) উপরে function list থেকে "setup" বেছে Run করুন (permission চাইলে Allow)।
+ *    এটা নিজে একটা Google Sheet বানিয়ে নেবে।
+ * 3) বামে Project Settings (gear icon) > Script Properties > Add:
+ *      Property: OWNER_PIN    Value: আপনার গোপন PIN (কমপক্ষে ৬ সংখ্যা)
+ * 4) Deploy > New deployment > Web app
+ *      Execute as: Me   |   Who has access: Anyone
+ * 5) পাওয়া Web app URL-টা index.html-এর API_URL লাইনে বসান।
+ *
+ * PIN কখনো website-এর code-এ থাকে না — শুধু Script Properties-এ থাকে।
+ */
+
+var TZ = 'Asia/Dhaka';
+
+var DEFAULT_MENU = [
+  ['m1', 'চকলেট স্টিক ওয়াফল', 'ওয়াফল', 90, 'হ্যাঁ'],
+  ['m2', 'ফ্ল্যাট ওয়াফল', 'ওয়াফল', 120, 'হ্যাঁ'],
+  ['m3', 'ক্রিসপি চিকেন স্ট্রিপস', 'ক্রিসপি', 150, 'হ্যাঁ'],
+  ['m4', 'চিকেন জিঙ্গার বার্গার', 'বার্গার', 180, 'হ্যাঁ'],
+  ['m5', 'চিকেন নাগেটস', 'ক্রিসপি', 120, 'হ্যাঁ'],
+  ['m6', 'চকলেট মিল্কশেক', 'পানীয়', 100, 'হ্যাঁ'],
+  ['m7', 'কফি', 'পানীয়', 60, 'হ্যাঁ'],
+  ['m8', 'সফট আইসক্রিম', 'আইসক্রিম', 70, 'হ্যাঁ']
+];
+
+var HEADERS = {
+  Orders:   ['ID', 'সময়', 'নাম', 'মোবাইল', 'ঠিকানা', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'অবস্থা',
+             'পছন্দের পেমেন্ট', 'পেমেন্ট অবস্থা', 'পেমেন্ট মাধ্যম', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'পেমেন্ট সময়', 'লেনদেন নং'],
+  Bookings: ['ID', 'সময়', 'নাম', 'মোবাইল', 'তারিখ', 'সময় (বুকিং)', 'কয়জন', 'অবস্থা'],
+  Sales:    ['ID', 'সময়', 'আইটেম', 'উপমোট (৳)', 'ছাড় (৳)', 'ভ্যাট হার (%)', 'ভ্যাট (৳)', 'মোট (৳)', 'পেমেন্ট', 'দিয়েছেন (৳)', 'ফেরত (৳)', 'লেনদেন নং'],
+  Menu:     ['ID', 'নাম', 'ক্যাটাগরি', 'দাম (৳)', 'চালু আছে', 'বিবরণ', 'আইকন/ছবি', 'ক্রম'],
+  Settings: ['Key', 'Value']
+};
+
+/** একবার Run করুন — Sheet তৈরি + menu বসানো। */
+function setup() {
+  var ss = getSpreadsheet_();
+  ensureSheets_(ss);
+  Logger.log('তৈরি! Sheet: ' + ss.getUrl());
+  return ss.getUrl();
+}
+
+function getSpreadsheet_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('SHEET_ID');
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (e) { /* নতুন বানানো হবে */ }
+  }
+  var ss = SpreadsheetApp.create('তিতাস Waffle & Crispy — Orders');
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
+function ensureSheets_(ss) {
+  Object.keys(HEADERS).forEach(function (name) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(HEADERS[name]);
+      sh.getRange(1, 1, 1, HEADERS[name].length).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+  });
+  // পুরোনো sheet থাকলে নতুন column শেষে যোগ করা হয় (আগের data নষ্ট না করে)
+  Object.keys(HEADERS).forEach(function (name) {
+    var sh2 = ss.getSheetByName(name);
+    if (!sh2 || sh2.getLastRow() === 0) return;
+    var head = sh2.getRange(1, 1, 1, Math.max(1, sh2.getLastColumn())).getValues()[0];
+    HEADERS[name].forEach(function (h) {
+      if (head.indexOf(h) === -1) {
+        sh2.getRange(1, sh2.getLastColumn() + 1).setValue(h).setFontWeight('bold');
+        head.push(h);
+      }
+    });
+  });
+  var menu = ss.getSheetByName('Menu');
+  if (menu.getLastRow() < 2) {
+    DEFAULT_MENU.forEach(function (row, idx) { menu.appendRow(row.concat(['', '', idx + 1])); });
+  }
+  var first = ss.getSheets()[0];
+  if (first.getName() === 'Sheet1' && ss.getSheets().length > 1) ss.deleteSheet(first);
+}
+
+function sheet_(name) {
+  var ss = getSpreadsheet_();
+  ensureSheets_(ss);
+  return ss.getSheetByName(name);
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function now_() {
+  return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+}
+function today_() {
+  return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+}
+function newId_(prefix) {
+  return prefix + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') +
+    '-' + Math.floor(Math.random() * 900 + 100);
+}
+
+function checkPin_(pin) {
+  var saved = PropertiesService.getScriptProperties().getProperty('OWNER_PIN');
+  if (!saved) return { ok: false, error: 'PIN এখনো সেট করা হয়নি। Script Properties-এ OWNER_PIN বসান।' };
+  if (String(pin || '') !== String(saved)) return { ok: false, error: 'ভুল PIN' };
+  return { ok: true };
+}
+
+function menuList_() {
+  var rows = sheet_('Menu').getDataRange().getValues();
+  var items = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (!rows[i][0]) continue;
+    items.push({
+      id: String(rows[i][0]), name: String(rows[i][1] || ''),
+      category: String(rows[i][2] || 'অন্যান্য'), price: Number(rows[i][3]) || 0,
+      available: String(rows[i][4]) !== 'না',
+      description: String(rows[i][5] || ''),
+      icon: String(rows[i][6] || ''),
+      sort: Number(rows[i][7]) || i
+    });
+  }
+  items.sort(function (a, b) { return a.sort - b.sort; });
+  return items;
+}
+
+function cleanMenuItem_(body) {
+  var name = String(body.name || '').trim();
+  if (!name) return { error: 'আইটেমের নাম লাগবে' };
+  var price = Number(body.price);
+  if (isNaN(price) || price < 0) return { error: 'সঠিক দাম দিন' };
+  var icon = String(body.icon || '').trim();
+  if (icon && /^https?:\/\//i.test(icon) === false && icon.length > 8)
+    return { error: 'আইকনে ছোট emoji অথবা ছবির https link দিন' };
+  return {
+    name: name,
+    category: String(body.category || 'অন্যান্য').trim() || 'অন্যান্য',
+    price: price,
+    available: body.available === undefined ? true : !!body.available,
+    description: String(body.description || '').trim().slice(0, 300),
+    icon: icon
+  };
+}
+
+function findMenuRow_(sh, id) {
+  var values = sh.getDataRange().getValues();
+  for (var i = 1; i < values.length; i++)
+    if (String(values[i][0]) === String(id)) return i + 1;
+  return -1;
+}
+
+function rowsAsObjects_(name, limit) {
+  var sh = sheet_(name);
+  var values = sh.getDataRange().getValues();
+  var head = values[0];
+  var out = [];
+  for (var i = values.length - 1; i >= 1 && out.length < (limit || 200); i--) {
+    var obj = {};
+    for (var c = 0; c < head.length; c++) obj[head[c]] = values[i][c];
+    out.push(obj);
+  }
+  return out;
+}
+
+function appendByHeaders_(name, obj) {
+  var sh = sheet_(name);
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  sh.appendRow(head.map(function (h) { return obj[h] === undefined ? '' : obj[h]; }));
+}
+
+function round2_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+
+var PAYMENT_METHODS = ['ক্যাশ', 'বিকাশ', 'নগদ', 'কার্ড'];
+function cleanMethod_(method) {
+  method = String(method || '').trim();
+  return PAYMENT_METHODS.indexOf(method) >= 0 ? method : 'ক্যাশ';
+}
+
+var DEFAULT_SETTINGS = {
+  vatEnabled: false, vatRate: 0, vatIncluded: false,
+  discountEnabled: false, discountMode: 'overall',
+  discountType: 'percent', discountValue: 0, promoCode: ''
+};
+
+function getSettings_() {
+  var out = {};
+  Object.keys(DEFAULT_SETTINGS).forEach(function (k) { out[k] = DEFAULT_SETTINGS[k]; });
+  var rows = sheet_('Settings').getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    var k = String(rows[i][0] || ''), v = rows[i][1];
+    if (k === 'vatEnabled' || k === 'vatIncluded' || k === 'discountEnabled')
+      out[k] = (v === true || String(v) === 'true' || String(v) === 'হ্যাঁ');
+    else if (k === 'vatRate' || k === 'discountValue') out[k] = Number(v) || 0;
+    else if (k in out) out[k] = String(v || '');
+  }
+  return out;
+}
+
+function publicSettings_() {
+  var s = getSettings_();
+  // promo code customer-কে পাঠানো হয় না — শুধু ছাড় চালু কিনা/ধরন জানানো হয়
+  return {
+    vatEnabled: s.vatEnabled, vatRate: s.vatRate, vatIncluded: s.vatIncluded,
+    discountEnabled: s.discountEnabled, discountMode: s.discountMode,
+    discountType: s.discountType,
+    discountValue: s.discountMode === 'overall' ? s.discountValue : 0
+  };
+}
+
+function saveSettings_(body) {
+  var rate = Number(body.vatRate);
+  if (isNaN(rate) || rate < 0 || rate > 100) return { error: 'ভ্যাটের হার ০–১০০ এর মধ্যে দিন' };
+  var dval = Number(body.discountValue) || 0;
+  if (dval < 0) return { error: 'ছাড়ের পরিমাণ ঠিক দিন' };
+  if (body.discountType === 'percent' && dval > 100) return { error: 'ছাড় ১০০% এর বেশি হবে না' };
+  var mode = body.discountMode === 'promo' ? 'promo' : 'overall';
+  var code = String(body.promoCode || '').trim().slice(0, 30);
+  if (body.discountEnabled && mode === 'promo' && !code)
+    return { error: 'Promo code লিখুন' };
+  var vals = {
+    vatEnabled: !!body.vatEnabled, vatRate: rate, vatIncluded: !!body.vatIncluded,
+    discountEnabled: !!body.discountEnabled, discountMode: mode,
+    discountType: body.discountType === 'fixed' ? 'fixed' : 'percent',
+    discountValue: dval, promoCode: code
+  };
+  var sh = sheet_('Settings');
+  var rows = sh.getDataRange().getValues();
+  Object.keys(vals).forEach(function (k) {
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === k) { sh.getRange(i + 1, 2).setValue(vals[k]); return; }
+    }
+    sh.appendRow([k, vals[k]]);
+  });
+  return { settings: getSettings_() };
+}
+
+function discountAmount_(subtotal, type, value) {
+  var d = type === 'percent' ? subtotal * (Number(value) || 0) / 100 : (Number(value) || 0);
+  return round2_(Math.max(0, Math.min(subtotal, d)));
+}
+
+/**
+ * Bill হিসাব — server-এই হয়, customer বদলাতে পারে না।
+ * opts: {customerDiscount:true} checkout-এর জন্য (overall/promo setting অনুযায়ী),
+ *       {manualDiscountType, manualDiscountValue} POS counter-এর জন্য,
+ *       {promoCode} customer promo code দিলে।
+ */
+function calcBill_(items, opts) {
+  opts = opts || {};
+  var menu = menuList_(), byId = {};
+  menu.forEach(function (m) { byId[m.id] = m; });
+  var unavailable = (items || []).filter(function (it) {
+    var m = byId[String(it.id || '')]; return m && !m.available;
+  });
+  if (unavailable.length) return { error: 'দুঃখিত, একটি খাবার এখন নেই' };
+  var clean = (items || []).map(function (it) {
+    var m = byId[String(it.id || '')];
+    var qty = Math.max(1, Math.floor(Number(it.qty) || 1));
+    return { id: m ? m.id : String(it.id || ''),
+      name: m ? m.name : String(it.name || ''),
+      price: m ? m.price : (Number(it.price) || 0), qty: qty };
+  }).filter(function (it) { return it.name; });
+  var subtotal = round2_(clean.reduce(function (s, i) { return s + i.price * i.qty; }, 0));
+  var st = getSettings_();
+  var discount = 0, label = '';
+  if (opts.manualDiscountType) {
+    discount = discountAmount_(subtotal, opts.manualDiscountType, opts.manualDiscountValue);
+    if (discount > 0) label = opts.manualDiscountType === 'percent'
+      ? 'ছাড় (' + opts.manualDiscountValue + '%)' : 'ছাড়';
+  } else if (opts.customerDiscount && st.discountEnabled) {
+    if (st.discountMode === 'overall') {
+      discount = discountAmount_(subtotal, st.discountType, st.discountValue);
+      if (discount > 0) label = st.discountType === 'percent'
+        ? 'ছাড় (' + st.discountValue + '%)' : 'ছাড়';
+    } else if (opts.promoCode) {
+      if (String(opts.promoCode).trim().toLowerCase() !== String(st.promoCode).trim().toLowerCase())
+        return { error: 'Promo code ঠিক নয়' };
+      discount = discountAmount_(subtotal, st.discountType, st.discountValue);
+      if (discount > 0) label = st.discountType === 'percent'
+        ? 'Promo ছাড় (' + st.discountValue + '%)' : 'Promo ছাড়';
+    }
+  }
+  var vatRate = st.vatEnabled ? Number(st.vatRate) || 0 : 0;
+  var afterDiscount = round2_(subtotal - discount);
+  var vatAmount = 0, total;
+  if (vatRate > 0 && st.vatIncluded) {
+    // দামের ভিতরে ভ্যাট আছে: মোট একই থাকে, ভ্যাটের অংশ আলাদা করে দেখানো হয়
+    vatAmount = round2_(afterDiscount * vatRate / (100 + vatRate));
+    total = afterDiscount;
+  } else if (vatRate > 0) {
+    vatAmount = round2_(afterDiscount * vatRate / 100);
+    total = round2_(afterDiscount + vatAmount);
+  } else {
+    total = afterDiscount;
+  }
+  return { items: clean, subtotal: subtotal, discount: discount, discountLabel: label,
+    vatRate: vatRate, vatAmount: vatAmount, vatIncluded: !!st.vatIncluded, total: total };
+}
+
+function itemText_(items) {
+  return items.map(function (it) {
+    return it.name + ' ×' + it.qty + ' = ৳' + round2_(it.price * it.qty);
+  }).join(', ');
+}
+
+function doGet(e) {
+  try {
+    var action = (e && e.parameter && e.parameter.action) || 'menu';
+    if (action === 'menu') return json_({ ok: true, menu: menuList_(), settings: publicSettings_() });
+    if (action === 'settings') return json_({ ok: true, settings: publicSettings_() });
+    if (action === 'ping') return json_({ ok: true, message: 'তিতাস Waffle & Crispy backend চলছে' });
+    return json_({ ok: false, error: 'অজানা action' });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var action = body.action;
+
+    // ---- Customer: order ----
+    if (action === 'order') {
+      if (!body.name || !body.mobile || !body.address || !body.items || !body.items.length)
+        return json_({ ok: false, error: 'নাম, মোবাইল, ঠিকানা আর আইটেম লাগবে' });
+      var bill = calcBill_(body.items, { customerDiscount: true, promoCode: body.promoCode });
+      if (bill.error) return json_({ ok: false, error: bill.error });
+      var id = newId_('ORD');
+      appendByHeaders_('Orders', {
+        'ID': id, 'সময়': now_(), 'নাম': body.name, 'মোবাইল': "'" + body.mobile,
+        'ঠিকানা': body.address, 'আইটেম': itemText_(bill.items),
+        'উপমোট (৳)': bill.subtotal, 'ছাড় (৳)': bill.discount,
+        'ভ্যাট হার (%)': bill.vatRate, 'ভ্যাট (৳)': bill.vatAmount,
+        'মোট (৳)': bill.total, 'অবস্থা': 'নতুন',
+        'পছন্দের পেমেন্ট': cleanMethod_(body.paymentMethod),
+        'পেমেন্ট অবস্থা': 'বাকি'
+      });
+      return json_({ ok: true, id: id, subtotal: bill.subtotal, discount: bill.discount,
+        vatRate: bill.vatRate, vatAmount: bill.vatAmount, total: bill.total,
+        paymentMethod: cleanMethod_(body.paymentMethod), paymentStatus: 'বাকি' });
+    }
+
+    // ---- Customer: table booking ----
+    if (action === 'booking') {
+      if (!body.name || !body.mobile || !body.date || !body.time || !body.people)
+        return json_({ ok: false, error: 'সব তথ্য দিন' });
+      var bid = newId_('BKG');
+      sheet_('Bookings').appendRow([bid, now_(), body.name, "'" + body.mobile,
+        body.date, body.time, Number(body.people) || 1, 'নতুন']);
+      return json_({ ok: true, id: bid });
+    }
+
+    // ---- Customer: promo code যাচাই (code নিজে কখনো পাঠানো হয় না) ----
+    if (action === 'checkPromo') {
+      var pb = calcBill_(body.items, { customerDiscount: true, promoCode: body.promoCode });
+      if (pb.error) return json_({ ok: false, error: pb.error });
+      if (!pb.discount) return json_({ ok: false, error: 'এই code-এ ছাড় নেই' });
+      return json_({ ok: true, discount: pb.discount, discountLabel: pb.discountLabel,
+        subtotal: pb.subtotal, vatRate: pb.vatRate, vatAmount: pb.vatAmount, total: pb.total });
+    }
+    if (action === 'publicSettings') return json_({ ok: true, settings: publicSettings_() });
+
+    // ---- Owner actions (PIN লাগবে) ----
+    var pinCheck = checkPin_(body.pin);
+    if (!pinCheck.ok) return json_(pinCheck);
+
+    if (action === 'login') return json_({ ok: true });
+
+    if (action === 'getSettings') return json_({ ok: true, settings: getSettings_() });
+
+    if (action === 'saveSettings') {
+      var saved = saveSettings_(body.settings || body);
+      if (saved.error) return json_({ ok: false, error: saved.error });
+      return json_({ ok: true, settings: saved.settings });
+    }
+
+    if (action === 'adminData') {
+      var orders = rowsAsObjects_('Orders', 200);
+      var bookings = rowsAsObjects_('Bookings', 200);
+      var sales = rowsAsObjects_('Sales', 200);
+      var t = today_();
+      function sumToday(rows, col) {
+        return rows.reduce(function (s, r) {
+          return s + (String(r['সময়']).indexOf(t) === 0 ? Number(r[col]) || 0 : 0);
+        }, 0);
+      }
+      function countToday(rows) {
+        return rows.filter(function (r) { return String(r['সময়']).indexOf(t) === 0; }).length;
+      }
+      // আজকের আদায়: POS বিক্রি (আজ) + আজ টেন্ডার/পরিশোধ হওয়া অর্ডার, মাধ্যম অনুযায়ী ভাগ
+      var collectionByMethod = { 'ক্যাশ': 0, 'বিকাশ': 0, 'নগদ': 0, 'কার্ড': 0 };
+      sales.forEach(function (r) {
+        if (String(r['সময়']).indexOf(t) === 0)
+          collectionByMethod[cleanMethod_(r['পেমেন্ট'])] += Number(r['মোট (৳)']) || 0;
+      });
+      orders.forEach(function (r) {
+        if (String(r['পেমেন্ট অবস্থা']) === 'পরিশোধিত' &&
+            String(r['পেমেন্ট সময়'] || '').indexOf(t) === 0)
+          collectionByMethod[cleanMethod_(r['পেমেন্ট মাধ্যম'])] += Number(r['মোট (৳)']) || 0;
+      });
+      Object.keys(collectionByMethod).forEach(function (k) {
+        collectionByMethod[k] = round2_(collectionByMethod[k]);
+      });
+      var collectionTotal = round2_(Object.keys(collectionByMethod).reduce(function (sum, k) {
+        return sum + collectionByMethod[k];
+      }, 0));
+      var dueOrderTotal = round2_(orders.reduce(function (sum, r) {
+        return sum + (String(r['সময়']).indexOf(t) === 0 &&
+          String(r['পেমেন্ট অবস্থা'] || 'বাকি') !== 'পরিশোধিত' &&
+          String(r['অবস্থা']) !== 'বাতিল' ? Number(r['মোট (৳)']) || 0 : 0);
+      }, 0));
+      return json_({
+        ok: true, orders: orders, bookings: bookings, sales: sales,
+        menu: menuList_(), settings: getSettings_(),
+        today: {
+          date: t,
+          counterSales: sumToday(sales, 'মোট (৳)'),
+          orderTotal: sumToday(orders, 'মোট (৳)'),
+          orderCount: countToday(orders),
+          bookingCount: countToday(bookings),
+          saleCount: countToday(sales),
+          vatTotal: round2_(sumToday(orders, 'ভ্যাট (৳)') + sumToday(sales, 'ভ্যাট (৳)')),
+          discountTotal: round2_(sumToday(orders, 'ছাড় (৳)') + sumToday(sales, 'ছাড় (৳)')),
+          collectionByMethod: collectionByMethod,
+          collectionTotal: collectionTotal,
+          dueOrderTotal: dueOrderTotal
+        }
+      });
+    }
+
+    if (action === 'setStatus') {
+      var sheetName = body.type === 'booking' ? 'Bookings' : 'Orders';
+      var sh = sheet_(sheetName);
+      var values = sh.getDataRange().getValues();
+      for (var i = 1; i < values.length; i++) {
+        if (String(values[i][0]) === String(body.id)) {
+          var statusCol = values[0].indexOf('অবস্থা') + 1;
+          sh.getRange(i + 1, statusCol > 0 ? statusCol : values[0].length).setValue(body.status);
+          return json_({ ok: true });
+        }
+      }
+      return json_({ ok: false, error: 'পাওয়া যায়নি' });
+    }
+
+    // ---- মালিক: অর্ডারের টেন্ডার / পেমেন্ট নেওয়া ----
+    if (action === 'tenderOrder') {
+      var osh = sheet_('Orders');
+      var ovalues = osh.getDataRange().getValues();
+      var ohead = ovalues[0];
+      function colIdx(name) { return ohead.indexOf(name); }
+      for (var oi = 1; oi < ovalues.length; oi++) {
+        if (String(ovalues[oi][0]) !== String(body.id)) continue;
+        if (String(ovalues[oi][colIdx('পেমেন্ট অবস্থা')] || '') === 'পরিশোধিত')
+          return json_({ ok: false, error: 'এই অর্ডারের পেমেন্ট আগেই নেওয়া হয়েছে' });
+        if (String(ovalues[oi][colIdx('অবস্থা')] || '') === 'বাতিল')
+          return json_({ ok: false, error: 'বাতিল অর্ডারের পেমেন্ট নেওয়া যাবে না' });
+        var ototal = round2_(Number(ovalues[oi][colIdx('মোট (৳)')]) || 0);
+        var opaid = round2_(Number(body.paid) || 0);
+        if (opaid < ototal)
+          return json_({ ok: false, error: 'দেওয়া টাকা মোটের চেয়ে কম — পুরো টাকা দিন' });
+        var omethod = cleanMethod_(body.method);
+        var ochange = round2_(Math.max(0, opaid - ototal));
+        var opaidAt = now_();
+        var otxn = String(body.txnId || '').trim().slice(0, 60);
+        var updates = {
+          'পেমেন্ট অবস্থা': 'পরিশোধিত', 'পেমেন্ট মাধ্যম': omethod,
+          'দিয়েছেন (৳)': opaid, 'ফেরত (৳)': ochange,
+          'পেমেন্ট সময়': opaidAt, 'লেনদেন নং': otxn ? "'" + otxn : ''
+        };
+        Object.keys(updates).forEach(function (name) {
+          var c = colIdx(name);
+          if (c >= 0) osh.getRange(oi + 1, c + 1).setValue(updates[name]);
+        });
+        return json_({ ok: true, id: String(body.id), total: ototal, method: omethod,
+          paid: opaid, change: ochange, paidAt: opaidAt, txnId: otxn,
+          paymentStatus: 'পরিশোধিত' });
+      }
+      return json_({ ok: false, error: 'অর্ডার পাওয়া যায়নি' });
+    }
+
+    if (action === 'sale') {
+      if (!body.items || !body.items.length)
+        return json_({ ok: false, error: 'আইটেম নেই' });
+      var sbill = calcBill_(body.items, {
+        manualDiscountType: body.discountType === 'percent' ? 'percent' : 'fixed',
+        manualDiscountValue: Number(body.discountValue !== undefined
+          ? body.discountValue : body.discount) || 0
+      });
+      if (sbill.error) return json_({ ok: false, error: sbill.error });
+      var sid = newId_('SAL');
+      var paid = Number(body.paid) || 0;
+      appendByHeaders_('Sales', {
+        'ID': sid, 'সময়': now_(), 'আইটেম': itemText_(sbill.items),
+        'উপমোট (৳)': sbill.subtotal, 'ছাড় (৳)': sbill.discount,
+        'ভ্যাট হার (%)': sbill.vatRate, 'ভ্যাট (৳)': sbill.vatAmount,
+        'মোট (৳)': sbill.total, 'পেমেন্ট': cleanMethod_(body.method),
+        'দিয়েছেন (৳)': paid, 'ফেরত (৳)': round2_(Math.max(0, paid - sbill.total)),
+        'লেনদেন নং': body.txnId ? "'" + String(body.txnId).trim().slice(0, 60) : ''
+      });
+      return json_({ ok: true, id: sid, subtotal: sbill.subtotal, discount: sbill.discount,
+        discountLabel: sbill.discountLabel, vatRate: sbill.vatRate,
+        vatAmount: sbill.vatAmount, vatIncluded: sbill.vatIncluded, total: sbill.total,
+        method: cleanMethod_(body.method), paid: paid,
+        change: round2_(Math.max(0, paid - sbill.total)),
+        txnId: String(body.txnId || '').trim().slice(0, 60) });
+    }
+
+    // ---- মালিকের menu customization (শুধু PIN দিয়ে; customer-এর জন্য নয়) ----
+    if (action === 'addMenuItem') {
+      var item = cleanMenuItem_(body);
+      if (item.error) return json_({ ok: false, error: item.error });
+      var mshA = sheet_('Menu');
+      var maxSort = menuList_().reduce(function (m, x) { return Math.max(m, x.sort || 0); }, 0);
+      var nid = newId_('m');
+      mshA.appendRow([nid, item.name, item.category, item.price,
+        item.available ? 'হ্যাঁ' : 'না', item.description, item.icon, maxSort + 1]);
+      return json_({ ok: true, id: nid, menu: menuList_() });
+    }
+
+    if (action === 'updateMenuItem' || action === 'updateMenu') {
+      var msh = sheet_('Menu');
+      var row = findMenuRow_(msh, body.id);
+      if (row < 0) return json_({ ok: false, error: 'আইটেম পাওয়া যায়নি' });
+      if (action === 'updateMenu' && body.name === undefined) {
+        // পুরোনো শুধু-দাম/চালু update (backward compatible)
+        if (body.price !== undefined) msh.getRange(row, 4).setValue(Number(body.price) || 0);
+        if (body.available !== undefined)
+          msh.getRange(row, 5).setValue(body.available ? 'হ্যাঁ' : 'না');
+      } else {
+        var upd = cleanMenuItem_(body);
+        if (upd.error) return json_({ ok: false, error: upd.error });
+        msh.getRange(row, 2, 1, 6).setValues([[upd.name, upd.category, upd.price,
+          upd.available ? 'হ্যাঁ' : 'না', upd.description, upd.icon]]);
+      }
+      return json_({ ok: true, menu: menuList_() });
+    }
+
+    if (action === 'deleteMenuItem') {
+      var mshD = sheet_('Menu');
+      var drow = findMenuRow_(mshD, body.id);
+      if (drow < 0) return json_({ ok: false, error: 'আইটেম পাওয়া যায়নি' });
+      mshD.deleteRow(drow);
+      return json_({ ok: true, menu: menuList_() });
+    }
+
+    if (action === 'reorderMenu') {
+      if (!body.ids || !body.ids.length) return json_({ ok: false, error: 'ক্রম পাঠানো হয়নি' });
+      var mshR = sheet_('Menu');
+      body.ids.forEach(function (id, idx) {
+        var r = findMenuRow_(mshR, id);
+        if (r > 0) mshR.getRange(r, 8).setValue(idx + 1);
+      });
+      return json_({ ok: true, menu: menuList_() });
+    }
+
+    return json_({ ok: false, error: 'অজানা action' });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
