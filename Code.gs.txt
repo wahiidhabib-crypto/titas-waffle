@@ -165,7 +165,7 @@ function rowsAsObjects_(name, limit) {
   var out = [];
   for (var i = values.length - 1; i >= 1 && out.length < (limit || 200); i--) {
     var obj = {};
-    for (var c = 0; c < head.length; c++) obj[head[c]] = values[i][c];
+    for (var c = 0; c < head.length; c++) { var v=values[i][c]; obj[head[c]] = (v instanceof Date) ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm:ss') : v; }
     out.push(obj);
   }
   return out;
