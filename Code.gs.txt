@@ -556,6 +556,63 @@ function doPost(e) {
       });
     }
 
+
+    if (action === 'reportData') {
+      var from = String(body.from || '').trim();
+      var to = String(body.to || '').trim();
+      var dateRe = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRe.test(from) || !dateRe.test(to))
+        return json_({ ok: false, error: 'তারিখ ঠিক করে দিন' });
+      if (from > to)
+        return json_({ ok: false, error: 'শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না' });
+      function dateOf_(v) { return String(v || '').slice(0, 10); }
+      function inRange_(v) { var d = dateOf_(v); return d >= from && d <= to; }
+      var allOrders = rowsAsObjects_('Orders', 1000);
+      var orders = allOrders.filter(function (r) { return inRange_(r['সময়']); });
+      var sales = rowsAsObjects_('Sales', 1000).filter(function (r) { return inRange_(r['সময়']); });
+      var bookings = rowsAsObjects_('Bookings', 1000).filter(function (r) { return inRange_(r['সময়']); });
+      // আদায়: এই সময়ে counter বিক্রি + এই সময়ে পরিশোধ হওয়া অর্ডার (বাতিল বাদ)
+      var collectionByMethod = { 'ক্যাশ': 0, 'বিকাশ': 0, 'নগদ': 0, 'কার্ড': 0 };
+      sales.forEach(function (r) {
+        collectionByMethod[cleanMethod_(r['পেমেন্ট'])] += Number(r['মোট (৳)']) || 0;
+      });
+      allOrders.forEach(function (r) {
+        if (String(r['অবস্থা']) !== 'বাতিল' && String(r['পেমেন্ট অবস্থা']) === 'পরিশোধিত' &&
+            inRange_(r['পেমেন্ট সময়']))
+          collectionByMethod[cleanMethod_(r['পেমেন্ট মাধ্যম'])] += Number(r['মোট (৳)']) || 0;
+      });
+      Object.keys(collectionByMethod).forEach(function (k) {
+        collectionByMethod[k] = round2_(collectionByMethod[k]);
+      });
+      var cancelled = orders.filter(function (r) { return String(r['অবস্থা']) === 'বাতিল'; });
+      var summary = {
+        collectionByMethod: collectionByMethod,
+        collectionTotal: round2_(Object.keys(collectionByMethod).reduce(function (s, k) {
+          return s + collectionByMethod[k];
+        }, 0)),
+        dueTotal: round2_(orders.reduce(function (s, r) {
+          return s + (String(r['অবস্থা']) !== 'বাতিল' &&
+            String(r['পেমেন্ট অবস্থা'] || 'বাকি') !== 'পরিশোধিত' ? Number(r['মোট (৳)']) || 0 : 0);
+        }, 0)),
+        cancelledTotal: round2_(cancelled.reduce(function (s, r) {
+          return s + (Number(r['মোট (৳)']) || 0);
+        }, 0)),
+        cancelledCount: cancelled.length,
+        orderCount: orders.length,
+        orderTotal: round2_(orders.reduce(function (s, r) {
+          return s + (String(r['অবস্থা']) !== 'বাতিল' ? Number(r['মোট (৳)']) || 0 : 0);
+        }, 0)),
+        counterSales: round2_(sales.reduce(function (s, r) {
+          return s + (Number(r['মোট (৳)']) || 0);
+        }, 0)),
+        saleCount: sales.length,
+        bookingCount: bookings.length
+      };
+      // পুরোনো থেকে নতুন ক্রমে সাজানো (rowsAsObjects_ নতুন আগে দেয়)
+      return json_({ ok: true, from: from, to: to, summary: summary,
+        orders: orders.reverse(), sales: sales.reverse(), bookings: bookings.reverse() });
+    }
+
     if (action === 'setStatus') {
       var sheetName = body.type === 'booking' ? 'Bookings' : 'Orders';
       var sh = sheet_(sheetName);

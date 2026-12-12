@@ -105,6 +105,14 @@ font-weight:700;padding:12px 20px;border-radius:999px;display:none;box-shadow:0 
     padding:4px 16px;font-weight:900;font-size:1.3em;letter-spacing:1px;transform:rotate(-3deg);margin:10px 0}
   .receipt .dueStamp{display:inline-block;border:3px solid #b71c1c;color:#b71c1c;border-radius:8px;
     padding:4px 16px;font-weight:900;font-size:1.15em;transform:rotate(-3deg);margin:10px 0}
+  .report{width:100%;max-width:190mm;margin:0 auto;text-align:left;font-size:13px}
+  .report .c{text-align:center}
+  .report img{width:70px;display:block;margin:0 auto}
+  .report table{width:100%;border-collapse:collapse;margin:8px 0}
+  .report td,.report th{padding:4px 5px;border:1px solid #bbb;text-align:left;vertical-align:top}
+  .report td.r,.report th.r{text-align:right;white-space:nowrap}
+  .report .tot{font-weight:800}
+  .report h3{margin:16px 0 4px}
   @page{margin:8mm}
 }
 .card .ds{font-size:13px;opacity:.88;line-height:1.35}
@@ -868,21 +876,25 @@ function renderPOS(){
     }catch(err){ toast(err.message); }
   };
 }
+let reportFrom='', reportTo='';
 function renderHisab(){
   const t=admin.today||{};
+  if(!reportTo) reportTo=t.date||new Date().toISOString().slice(0,10);
+  if(!reportFrom) reportFrom=reportTo.slice(0,8)+'01';
+  const totalOrdersToday=(t.orderCount||0)+(t.cancelledCount||0); // orderCount-এ বাতিল নাই, তাই যোগ
   $('#tab-hisab').innerHTML='<div class="stat">'+
-    '<div class="glass"><b>৳'+(t.counterSales||0)+'</b>আজকের কাউন্টার বিক্রি</div>'+
-    '<div class="glass"><b>৳'+(t.orderTotal||0)+'</b>আজকের অর্ডার মোট</div>'+
-    '<div class="glass"><b>'+(t.orderCount||0)+'</b>আজকের অর্ডার</div>'+
-    '<div class="glass"><b>'+(t.bookingCount||0)+'</b>আজকের বুকিং</div>'+
-    '<div class="glass"><b>'+money(t.vatTotal||0)+'</b>আজকের মোট ভ্যাট</div>'+
-    '<div class="glass"><b>'+money(t.discountTotal||0)+'</b>আজকের মোট ছাড়</div>'+
     '<div class="glass"><b>'+money(t.collectionTotal||0)+'</b>আজকের মোট আদায়</div>'+
-    '<div class="glass"><b>'+money(t.dueOrderTotal||0)+'</b>আজকের বাকি অর্ডার</div>'+
+    '<div class="glass"><b>'+money(t.dueOrderTotal||0)+'</b>আজকের বাকি</div>'+
     '<div class="glass"><b>'+money(t.cancelledTotal||0)+'</b>আজকের বাতিল (Cancel) মোট</div>'+
+    '<div class="glass"><b>'+totalOrdersToday+'</b>আজকের মোট অর্ডার</div>'+
     '<div class="glass"><b>'+(t.cancelledCount||0)+'</b>আজকের বাতিল অর্ডার</div></div>'+
     '<h2>আজকের আদায় — পেমেন্ট মাধ্যম অনুযায়ী</h2><div class="stat">'+
     ['ক্যাশ','বিকাশ','নগদ','কার্ড'].map(m=>'<div class="glass"><b>'+money((t.collectionByMethod||{})[m]||0)+'</b>'+m+'</div>').join('')+'</div>'+
+    '<div class="glass menuform"><h2 style="margin:0">তারিখ দিয়ে রিপোর্ট</h2>'+
+    '<div class="grid2"><div><label>তারিখ থেকে</label><input type="date" id="reportFrom" value="'+esc(reportFrom)+'"></div>'+
+    '<div><label>তারিখ পর্যন্ত</label><input type="date" id="reportTo" value="'+esc(reportTo)+'"></div></div>'+
+    '<button class="btn" id="reportPdfBtn">PDF রিপোর্ট বের করুন</button>'+
+    '<div class="hint">Print আসলে “Save as PDF” বেছে নিলেই PDF হয়ে যাবে।</div></div>'+
     '<h2>সাম্প্রতিক বিক্রির রসিদ</h2>'+(admin.sales||[]).slice(0,30).map((r,i)=>
     '<div class="glass rec"><div class="hd"><b>'+esc(r['ID'])+'</b><span>'+esc(r['সময়'])+'</span></div>'+
     '<div>'+esc(r['আইটেম'])+
@@ -901,6 +913,56 @@ function renderHisab(){
     txnId:String(r['লেনদেন নং']||'').replace(/^'/,''),paymentStatus:'পরিশোধিত'});
   document.querySelectorAll('[data-print-sale]').forEach(b=>b.onclick=()=>printReceipt(mk(admin.sales[b.dataset.printSale]),false));
   document.querySelectorAll('[data-print-sale80]').forEach(b=>b.onclick=()=>printReceipt(mk(admin.sales[b.dataset.printSale80]),true));
+  $('#reportPdfBtn').onclick=makeReportPdf;
+}
+function reportHTML(d){
+  const s=d.summary||{};
+  const orderRows=(d.orders||[]).map(r=>'<tr><td>'+esc(r['সময়'])+'</td><td>'+esc(r['ID'])+'</td>'+
+    '<td>'+esc(r['নাম'])+'<br>'+esc(String(r['মোবাইল']).replace(/^'/,''))+'</td>'+
+    '<td>'+esc(r['আইটেম'])+'</td><td>'+esc(r['অবস্থা'])+'</td>'+
+    '<td>'+esc(r['পেমেন্ট অবস্থা']||'বাকি')+(r['পেমেন্ট মাধ্যম']?' ('+esc(r['পেমেন্ট মাধ্যম'])+')':'')+'</td>'+
+    '<td class="r">'+money(r['মোট (৳)'])+'</td></tr>').join('');
+  const saleRows=(d.sales||[]).map(r=>'<tr><td>'+esc(r['সময়'])+'</td><td>'+esc(r['ID'])+'</td>'+
+    '<td>'+esc(r['আইটেম'])+'</td><td>'+esc(r['পেমেন্ট'])+'</td>'+
+    '<td class="r">'+money(r['মোট (৳)'])+'</td></tr>').join('');
+  const methodRows=['ক্যাশ','বিকাশ','নগদ','কার্ড'].map(m=>
+    '<tr><td>'+m+'</td><td class="r">'+money((s.collectionByMethod||{})[m]||0)+'</td></tr>').join('');
+  return '<div class="report">'+
+    '<img src="'+LOGO_DARK+'" alt="">'+
+    '<div class="c"><b style="font-size:1.3em">তিতাস Waffle &amp; Crispy</b><br>করিকান্দি বাজার, তিতাস, কুমিল্লা</div>'+
+    '<hr><div class="c"><b style="font-size:1.15em">হিসাব রিপোর্ট</b><br>'+
+    esc(d.from)+' থেকে '+esc(d.to)+' পর্যন্ত</div>'+
+    '<h3>সারসংক্ষেপ</h3><table>'+
+    '<tr><td>মোট আদায়</td><td class="r tot">'+money(s.collectionTotal||0)+'</td></tr>'+
+    '<tr><td>বাকি</td><td class="r">'+money(s.dueTotal||0)+'</td></tr>'+
+    '<tr><td>বাতিল (Cancel) মোট</td><td class="r">'+money(s.cancelledTotal||0)+'</td></tr>'+
+    '<tr><td>মোট অর্ডার</td><td class="r">'+(s.orderCount||0)+'টি</td></tr>'+
+    '<tr><td>বাতিল অর্ডার</td><td class="r">'+(s.cancelledCount||0)+'টি</td></tr>'+
+    '<tr><td>কাউন্টার বিক্রি</td><td class="r">'+money(s.counterSales||0)+'</td></tr>'+
+    '<tr><td>টেবিল বুকিং</td><td class="r">'+(s.bookingCount||0)+'টি</td></tr></table>'+
+    '<h3>আদায় — পেমেন্ট মাধ্যম অনুযায়ী</h3><table>'+methodRows+
+    '<tr class="tot"><td>মোট আদায়</td><td class="r">'+money(s.collectionTotal||0)+'</td></tr></table>'+
+    '<h3>অর্ডার ('+(d.orders||[]).length+'টি)</h3>'+
+    ((d.orders||[]).length
+      ? '<table><tr><th>সময়</th><th>নং</th><th>নাম / মোবাইল</th><th>আইটেম</th><th>অবস্থা</th><th>পেমেন্ট</th><th class="r">মোট</th></tr>'+orderRows+'</table>'
+      : '<div>এই সময়ে কোনো অর্ডার নেই।</div>')+
+    '<h3>কাউন্টার বিক্রি ('+(d.sales||[]).length+'টি)</h3>'+
+    ((d.sales||[]).length
+      ? '<table><tr><th>সময়</th><th>নং</th><th>আইটেম</th><th>পেমেন্ট</th><th class="r">মোট</th></tr>'+saleRows+'</table>'
+      : '<div>এই সময়ে কোনো কাউন্টার বিক্রি নেই।</div>')+
+    '</div>';
+}
+async function makeReportPdf(){
+  reportFrom=$('#reportFrom').value; reportTo=$('#reportTo').value;
+  if(!reportFrom||!reportTo) return toast('তারিখ দুইটাই দিন');
+  if(reportFrom>reportTo) return toast('শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না');
+  const btn=$('#reportPdfBtn'); btn.disabled=true; btn.textContent='রিপোর্ট তৈরি হচ্ছে…';
+  try{
+    const d=await api({action:'reportData',pin:ownerPin,from:reportFrom,to:reportTo});
+    $('#printArea').innerHTML=reportHTML(d);
+    setTimeout(()=>window.print(),60);
+  }catch(err){ toast(err.message); }
+  btn.disabled=false; btn.textContent='PDF রিপোর্ট বের করুন';
 }
 function catOptions(sel){
   const cats=[...new Set([...Object.keys(CAT_STYLE),...menu.map(m=>m.category)])];
