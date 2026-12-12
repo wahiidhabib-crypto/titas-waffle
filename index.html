@@ -131,6 +131,7 @@ font-weight:700;padding:12px 20px;border-radius:999px;display:none;box-shadow:0 
   border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
 button:disabled{opacity:.55;cursor:not-allowed}
 .posgrid button.unavail{filter:blur(1.5px) grayscale(.85);opacity:.55}
+.rec.cancelcard{background:rgba(140,25,25,.40)!important;border:1px solid rgba(255,110,110,.6)}
 .rec.paidcard{background:rgba(20,120,70,.35);border:1px solid rgba(80,255,170,.55)}
 .badge.paid{background:rgba(46,204,113,.28);border-color:rgba(46,204,113,.85);color:#c8ffd9}
 .badge.due{background:rgba(255,82,82,.25);border-color:rgba(255,138,138,.85);color:#ffd7d7}
@@ -743,7 +744,7 @@ function orderReceiptData(r,kind){
 function renderOrders(){
   $('#tab-orders').innerHTML=(admin.orders||[]).map((r,i)=>{
     const paid=String(r['পেমেন্ট অবস্থা']||'বাকি')==='পরিশোধিত';
-    return '<div class="glass rec'+(paid?' paidcard':'')+'"><div class="hd"><b>'+esc(r['ID'])+'</b>'+
+    return '<div class="glass rec'+(String(r['অবস্থা'])==='বাতিল'?' cancelcard':paid?' paidcard':'')+'"><div class="hd"><b>'+esc(r['ID'])+'</b>'+
     '<span><span class="badge">'+esc(r['অবস্থা'])+'</span> '+
     '<span class="badge '+(paid?'paid':'due')+'">'+(paid?'পরিশোধিত':'বাকি')+'</span></span></div>'+
     '<div>'+esc(r['সময়'])+'<br>নাম: '+esc(r['নাম'])+' • মোবাইল: '+esc(String(r['মোবাইল']).replace(/^'/,''))+
