@@ -444,6 +444,7 @@ function renderCartbar(){
   $('#cartInfo').textContent=n+'টি আইটেম • '+money(bill.total);
 }
 function showView(v){
+  if((v==='menu'||v==='booking') && !(typeof customer!=='undefined' && customer)) v='account';
   ['menu','booking','account','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
   $('#navMenu').className='btn'+(v==='menu'?'':' ghost');
   $('#navBooking').className='btn'+(v==='booking'?'':' ghost');
@@ -474,6 +475,8 @@ function saveCustomer(remember){
   else localStorage.removeItem('tw_customer');
 }
 function renderAccount(){
+  $('#navMenu').style.display=customer?'':'none'; $('#navBooking').style.display=customer?'':'none';
+  if(!customer && location.hash!=='#malik') showView('account');
   $('#accountGuest').style.display=customer?'none':'block';
   $('#accountBody').style.display=customer?'block':'none';
   if(customer){ $('#accountName').textContent=customer.name||'আমার অ্যাকাউন্ট';
@@ -496,13 +499,13 @@ $('#registerForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
   try{ const d=await api({action:'registerCustomer',name:f.get('name'),mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(true);
-    toast('Account খোলা হয়েছে!'); renderAccount(); loadMyOrders();
+    toast('Account খোলা হয়েছে!'); renderAccount(); showView('menu');
   }catch(err){ toast(err.message); } };
 $('#loginForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
   try{ const d=await api({action:'loginCustomer',mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(!!f.get('remember'));
-    toast('Login হয়েছে!'); renderAccount(); loadMyOrders();
+    toast('Login হয়েছে!'); renderAccount(); showView('menu');
   }catch(err){ toast(err.message); } };
 $('#customerLogout').onclick=()=>{ customer=null; localStorage.removeItem('tw_customer');
   renderAccount(); toast('Logout হয়েছে'); };
