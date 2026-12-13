@@ -147,7 +147,7 @@ function checkAnyPin_(pin, role) {
   return checkPin_(pin);
 }
 // ক্যাশিয়ার প্যানেলে শুধু এই action-গুলো চলবে (মেনু/ভ্যাট-ছাড় মালিকের জন্য)
-var CASHIER_ACTIONS = ['login', 'adminData', 'setStatus', 'tenderOrder',
+var CASHIER_ACTIONS = ['login', 'adminData', 'ordersByDate', 'setStatus', 'tenderOrder',
                        'sale', 'posOrder', 'reportData',
                        'cashShiftStatus', 'cashIn', 'cashOut'];
 
@@ -654,6 +654,31 @@ function doPost(e) {
       });
     }
 
+
+    // তারিখ অনুযায়ী order (মালিক + ক্যাশিয়ার panel-এর order list; Bangladesh তারিখ)
+    if (action === 'ordersByDate') {
+      var odate = String(body.date || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(odate))
+        return json_({ ok: false, error: 'তারিখ ঠিক করে দিন' });
+      var osh = sheet_('Orders');
+      var ovals = osh.getDataRange().getValues(), ohead = ovals[0];
+      var otimeIdx = ohead.indexOf('সময়');
+      var oorders = [];
+      for (var oi = ovals.length - 1; oi >= 1; oi--) {
+        var ov = ovals[oi][otimeIdx];
+        var owhen = (ov instanceof Date)
+          ? Utilities.formatDate(ov, TZ, 'yyyy-MM-dd HH:mm:ss') : String(ov || '');
+        if (owhen.slice(0, 10) !== odate) continue;
+        var oobj = {};
+        for (var oc = 0; oc < ohead.length; oc++) {
+          var ocv = ovals[oi][oc];
+          oobj[ohead[oc]] = (ocv instanceof Date)
+            ? Utilities.formatDate(ocv, TZ, 'yyyy-MM-dd HH:mm:ss') : ocv;
+        }
+        oorders.push(oobj);
+      }
+      return json_({ ok: true, date: odate, orders: oorders });
+    }
 
     if (action === 'reportData') {
       var from = String(body.from || '').trim();

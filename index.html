@@ -323,6 +323,41 @@ background:linear-gradient(90deg,transparent,var(--gold2),transparent)}
 body:not(.panel) .hero img{animation:none}
 body:not(.panel) .btn::after{display:none}
 body:not(.panel) .card{transition:none}}
+
+/* main menu (☰) drawer + About + order date bar + language */
+#mainMenuBtn{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;font-size:20px;line-height:1;
+  display:flex;align-items:center;justify-content:center;padding:0}
+#drawerWrap{position:fixed;inset:0;z-index:80;display:none}
+#drawerWrap.on{display:block}
+#drawerBg{position:absolute;inset:0;background:rgba(10,0,25,.62)}
+#drawer{position:absolute;top:0;right:0;height:100%;width:min(320px,86vw);overflow:auto;padding:20px 18px 28px;
+  background:linear-gradient(170deg,#45127a,#2e0a4e 55%,#240740);border-left:1px solid rgba(232,199,102,.55);
+  box-shadow:-18px 0 50px rgba(0,0,0,.55);transform:translateX(105%);transition:transform .28s ease}
+#drawerWrap.on #drawer{transform:translateX(0)}
+#drawer .dhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#drawer .dhead img{width:52px;height:52px;object-fit:contain;border-radius:50%;padding:2px;border:2px solid var(--gold2)}
+#drawer .dtitle{font-family:"Noto Serif Bengali","Hind Siliguri",serif;font-weight:800;font-size:18px;
+  background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#drawerClose{margin-left:auto;width:38px;height:38px;border-radius:50%;padding:0;font-size:16px}
+.dlink{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-top:10px;padding:13px 16px;
+  border-radius:14px;border:1px solid rgba(232,199,102,.45);background:rgba(255,255,255,.06);color:var(--cream);
+  font-family:inherit;font-weight:700;font-size:15.5px;cursor:pointer}
+.dlink:active{background:rgba(232,199,102,.18)}
+.dlabel{margin:20px 2px 8px;color:var(--gold1);font-weight:700;font-size:14px;letter-spacing:.03em}
+.langseg{display:flex;gap:8px}
+.langseg button{flex:1}
+.dinfo{margin-top:20px;padding:14px;border-radius:14px;border:1px solid rgba(232,199,102,.4);
+  background:rgba(255,255,255,.05);color:rgba(255,246,224,.92);font-size:14.5px;line-height:1.65}
+body[data-lang="en"] .l-bn{display:none}
+body:not([data-lang="en"]) .l-en{display:none}
+.aboutcard{padding:22px 20px;margin-top:14px;line-height:1.75;font-size:15.5px}
+.aboutcard h2{margin-top:0}
+.aboutcard .aitems{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.aboutcard .aitems span{padding:6px 14px;border-radius:999px;border:1px solid rgba(232,199,102,.6);
+  background:rgba(201,150,46,.16);color:var(--gold1);font-weight:700;font-size:14px}
+.datebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px;padding:10px 12px}
+.datebar input[type=date]{width:auto;flex:1;min-width:140px;padding:9px 10px}
+.datebar .dlabel2{font-weight:700}
 </style>
 </head>
 <body>
@@ -333,6 +368,7 @@ body:not(.panel) .card{transition:none}}
 <header>
   <img id="logoTop" alt="তিতাস Waffle & Crispy লোগো">
   <div><div class="t">তিতাস Waffle &amp; Crispy</div><div class="s">স্টুডেন্ট ক্যাফে • করিকান্দি বাজার, তিতাস, কুমিল্লা</div></div>
+  <button class="btn ghost" id="mainMenuBtn" type="button" aria-label="Menu">☰</button>
 </header>
 <main>
   <div class="hero">
@@ -401,6 +437,30 @@ body:not(.panel) .card{transition:none}}
     </div>
   </section>
 
+
+  <section id="view-about" class="view">
+    <div class="glass aboutcard" data-no-i18n>
+      <div class="l-bn">
+        <h2>আমাদের কথা</h2>
+        <p><b>তিতাস Waffle &amp; Crispy</b> — তিতাসের ছাত্র-ছাত্রী আর সবার জন্য ছোট্ট একটা স্টুডেন্ট ক্যাফে। গরম গরম ওয়াফল, মুচমুচে ক্রিসপি চিকেন আর ঠান্ডা মিল্কশেক — কম দামে, ভালো স্বাদে, বন্ধুদের আড্ডার জন্য সেরা জায়গা।</p>
+        <div class="aitems"><span>🧇 ওয়াফল</span><span>🍗 ক্রিসপি চিকেন</span><span>🍔 বার্গার</span><span>🥤 মিল্কশেক</span><span>☕ কফি</span><span>🍦 আইসক্রিম</span></div>
+        <p>📍 <b>ঠিকানা:</b> করিকান্দি বাজার, তিতাস, কুমিল্লা<br>
+        🕖 <b>খোলা:</b> প্রতিদিন সকাল ৭টা – সন্ধ্যা ৭টা<br>
+        🛵 ডেলিভারি, টেকঅ্যাওয়ে (পার্সেল) আর টেবিলে বসে খাওয়া — তিনটাই আছে। টেবিল বুকিংও করা যায় এই app থেকেই।</p>
+        <p>আপনাদের ভালোবাসাই আমাদের শক্তি। ধন্যবাদ! ❤️</p>
+      </div>
+      <div class="l-en">
+        <h2>About Us</h2>
+        <p><b>Titas Waffle &amp; Crispy</b> is a small student cafe in Titas for students and everyone. Hot waffles, crunchy crispy chicken and cold milkshakes — great taste at a student-friendly price, perfect for hanging out with friends.</p>
+        <div class="aitems"><span>🧇 Waffle</span><span>🍗 Crispy Chicken</span><span>🍔 Burger</span><span>🥤 Milkshake</span><span>☕ Coffee</span><span>🍦 Ice Cream</span></div>
+        <p>📍 <b>Address:</b> Karikandi Bazar, Titas, Cumilla<br>
+        🕖 <b>Open:</b> Every day, 7 AM – 7 PM<br>
+        🛵 Delivery, takeaway and dine-in — all available. You can also book a table from this app.</p>
+        <p>Your love is our strength. Thank you! ❤️</p>
+      </div>
+    </div>
+  </section>
+
   <section id="view-owner" class="view">
     <h2 id="panelTitle">মালিক প্যানেল</h2>
     <div class="glass" id="panelChooser" style="display:none;flex-direction:column;gap:12px">
@@ -436,6 +496,31 @@ body:not(.panel) .card{transition:none}}
     <div>📍 করিকান্দি বাজার, তিতাস, কুমিল্লা</div>
   </footer>
 </main>
+
+
+<div id="drawerWrap" aria-hidden="true">
+  <div id="drawerBg"></div>
+  <div id="drawer" data-no-i18n>
+    <div class="dhead">
+      <img id="logoDrawer" alt="">
+      <div class="dtitle">তিতাস Waffle &amp; Crispy</div>
+      <button class="btn ghost" id="drawerClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <button class="dlink" type="button" data-dlink="menu">🧇 <span class="l-bn">মেনু</span><span class="l-en">Menu</span></button>
+    <button class="dlink" type="button" data-dlink="booking">🪑 <span class="l-bn">টেবিল বুকিং</span><span class="l-en">Table Booking</span></button>
+    <button class="dlink" type="button" data-dlink="account">👤 <span class="l-bn">আমার অ্যাকাউন্ট</span><span class="l-en">My Account</span></button>
+    <button class="dlink" type="button" data-dlink="about">💛 <span class="l-bn">আমাদের কথা (About Us)</span><span class="l-en">About Us</span></button>
+    <div class="dlabel">🌐 <span class="l-bn">ভাষা / Language</span><span class="l-en">Language / ভাষা</span></div>
+    <div class="langseg">
+      <button class="btn small" type="button" id="langBn">বাংলা</button>
+      <button class="btn small ghost" type="button" id="langEn">English</button>
+    </div>
+    <div class="dinfo">
+      <span class="l-bn">📍 করিকান্দি বাজার, তিতাস, কুমিল্লা<br>🕖 প্রতিদিন সকাল ৭টা – সন্ধ্যা ৭টা</span>
+      <span class="l-en">📍 Karikandi Bazar, Titas, Cumilla<br>🕖 Open daily, 7 AM – 7 PM</span>
+    </div>
+  </div>
+</div>
 
 <div id="cartbar"><span id="cartInfo"></span><button class="btn small" id="checkoutOpen">অর্ডার করুন</button></div>
 
@@ -525,6 +610,7 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQCAMAAAC3Ycb+
 const LOGO_DARK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAADAFBMVEXdnBxnVxukyuKdYib651X09NelkAzWkWAkJCSxf+J/f/+gckq/f7+/s2++l1TIkDbIn1zlo47YwIweHh4cHBwAVQA/v/9VAAB/AH9/f3+/Pz++gB+fv5+ZmcyqxqrAdwvDpcP/zDMAAAAdHR24cwsjIyPCeg3+//4oKChVVVV9fX06OjrDhyo3NzfChyzDijEnJyfGlkwrKys5OTkzMzNHR0fGl0/DijTDhii6fjvTt5C9gynIghfMqHZ/fwBFRUW8gijKp23//wC4hjf/AAAoKChnZ2fMmWgxMTE5OTm6ehlWVla9hC3XuHe8hjKqqVS7fQaqVQC1bgcqKirFlEW8hzS4dg//qqqqqKnDizXRmFP//3/RqFX9qVUoKChISEi8ginNmDMnJye7llO1iUbPyJe9vH6Xl5e8k1HBgB26mG26fSH//6+wfS//fwCLi4vGkT26ehm7vLr2u33/f3+5pXPV1LTDijbOoVa2ikrLysryyZTIkz3SyLCYZjHMoljW2de6lzDFnGT9qgFCQkKqqgCx///Kq4jP//+6fiKrfFPAfRjRfC7Tf1SqVVXOtq7M5fSYZgDMZjL/AP/0ymu8f3+/vz/BjkPGkTscHBxkZGTx1KzMZgD9v72xcxK6fiLCgRzGkTq2bSTX2fm5fiW6uvvFijbAjEkxMTF/AADKmZn925X11tOZfDj/fz//vz/1t5QdHR1/fz+9jUK3mZO6uJS12f/CjkHSsnja2pT/mWboqnJ/PwC7fiG8mWKqqv/VfQvcuVTl5eoAAP+ZmTOqjXG4pIzHjFXPqav/VQD2ysr/1X8A//9SUlKdf1iZmW+/PwC1SACxawK+gB3PmgXV1Xzkx63m485BQUGwaAu7exu8lU6+kUTRqizMzGb5vPn//5kA/wB///+ZMwCfXxeZ//+1fyi2iTOqqs3FkUHKpmfQtYrKyvfijVX/qv/zt0x/v/9//3+qAAC2bUiulq6/vwC6utay2Niq/6rAfx/TvaDKttD/VVXrqjPiqo3r4696TgEFAAABAHRSTlMHBQcIBQUNCtYFAhgEFFKvUBQlIogDBAMCJgTbCAUJLREFAPz6+f0C0AgFBc5vsJGOTrFRjjAycOoFEa71EQJL0i4BKQEsEAutNNQqjgtwAwUD+nBpTiwDBk4OAggDCBXnBlQQLAsGCS3XENcDJwIPb68IBgIQCjFPFgcHUhEFNQkHKgNrAwMWBqwH2gcGAw4KBQUBBgQETpBNKAkFBFGSuS4HCWsGDDDHAgYHCwkEBAoKBEcLCgdsKgcFCQTlJAMGCAoBBQkTCQgDBgYBSggGBAc46AUGCg6QCmdHYgYFBQUBAgUIBU4TB41FJQcJAwkEAgMHDAQJBgOwIw0DCAkJgHW4nwAAOg9JREFUeNrlfQV4W0mWrqeHFt/CY37vRFclXV3pWmxJli3JakkGGWI7MUNsx47jkMPMnHTSnaSTTbpfMzPTTPd0D/PsMNPu4M7uLDO8c6ruFcuWHDnwTU2PrchXV7f+Ouc/UKeqquAatMjaw76JCH/5i6OeBru3RVWPB1aHVq9uwrYaXwQCqtritTd4/Gf5ZZteOny4LXItnq1qsb9A9u2J8hf7wnbvPRvuXWWgZjQacpp4x6jcu+Eerz28j38kuse3KXpTAzDhj+PPH8U9XZcCTUbeDIalSw1FGv0FL6nFqwJql2f6R/hhn3/5TQpA3Z46+uW/6LWt1sZ3qRhqDYgvGZtOrsJ2sqn2Sxlvpy4zrLZ986Kf36qj7mYDoN9/F/786F71eFNa3Hn/Vttsqtfb2/1Iw/iYb/tYPD623Tc93uDpvuj1qrZAU6Z64Kumpkt7P4q3avf33zwARJ6nAQv3qtj5dNdXNW1A5U4+9MMjxT955KGZib127/Gmk7VCGpZyENTeMMnB85GbAYCeT5zAn7u7NtRqI0m/bGq3J8z/PBmP97UP3lHok5v6/uXh+Psj36PX4alu1ZYSBvz1D11H8e2BLX9/gwMQXTkGELQHDGLs8cmNAa+972/pb3e9zxcUV7HpsfuWLVvWvc1u37XLbt/Wjf+4r29aE42q/adIf+DluH19wKibB+RFO378YzPRGxiAxwfwh11dlXpm5R77k/SHU3d8R1zxiP3BVvV3lNDIyEhodZOitabV+MYHQ4pNffDBXo+48jvtffRrt/0eRcfAoKh2sgsbb1AA2j5Aoq/rvdFg8zagOY/62sgUtrV7XgmEFMUQOm7zdvUuW7a1Ifn+pzZvwbb5qY8GG+5bs6y3y2sLhPCaUOAVT/tKuuXD+5FNzjast6Vu2tSFduEv2248AHourAU4oIa0sTcG6EHhdLsPf8YbvCp2zBZotYdHWfozqZe/kXGjwbC9NWBTQiHEj5AbbH+ajGmXTbORxiYV2WTt4z03FgBxHLBtxzXFx7F/k+T+7a/hT09rQBkJXepu0PQf1g764vHBlStnZvqjEd6i/ctnZto+4vPdOdihXRRs+LGqjCgbWkkh9r3/FP484LXp9w9sQ0XYfAMBMPif4axdPJ6RRuhlgP334/tjvbaQEmqx/4TG+sX2Pb42Nv/NWJtvD8eB/cTTgh+32YkM9rcDPBRWmzS7YLMfg7rlNwgAg3ci89m4C2estdm3AIwOYEf9rdh7tZUPfOQjwYnZshypieCd3PsLdquIgRdtIOv7AsCWVp0ObMiHvsEbAAC5A47Q6HP/1XbfWVj527cD9NkDSki9j5jsXR2bFujARDd1IK/C5vtURQnYtwPcvn8GjuzVsEYIjkBHz3UG4O+R6qYCGkO3IDu9K4iD362OKC3cnMX98lXiOzpGvzwtyojajXSQRDEIt2iKEJiCz/hnricAyPHJezRmInIeRQ8m2GobsfWSAey4rTK+6/OHiQm78bakUHeNIgRejQ9b/pE/xPUBgM18BPz8SVAeVXy0viQOlVqjeJG0L+zfVEl3ZTZ4G/a0ValR96JYISsGvVzrjB9U/TD9JLseAESRgexNRiH8vwfwjTriwprfQUGFjoMVj1siB8k0dNtqiP3q2kkRhNlpwn+fj157AHruhKRNM8se+JT/r4DtCihqA8BHtqxcnMh15Rb0jBpaFNuuIzB6PgWBweaHZ3ZcawDagbWKEVBwBP4ILWGvopAefMEHi9guIAEE0TD2okKgFNgVIYFdDOquJQBsx1oI28R3tx6D+BgXfm8c2GAPLHLrGWQw7eWK0J6EY11iFGxh6NjBrhkAVyLMrn3xBHwy+RB4FKUFDeId/XANWv8daHtaFAXt7HQHTKhiIOws8to1AqB/GvwBIf0XATa2wWZ1RJ0GdlCGa9TkgygF+KVBGEym9CDgh9H+awHA8qD+ler/gbEk3ILyiIMR74dr2PqRCzyodTvg/OegR9XJaKBn8QFARW+p1b6v/0+BpB8N35dluMatfwCNIteD0Yg2IoYWxjYuNgAn4ChnPwM6IKM+2IKj8DHY0wbXobXtgVlvjXoW3jMKfpVbZNvusv3C8gBgHfBzIf5dEElqQ7AxCNepYdzhsZEABiPQJdTg30FH/+IBsHMTrOeeLyr9WByOqCPrAQZm2PUCgM38X4D1NepPyRJ7hF32wuHgYgFwt8wuCfZj4Psb2FZj64PXN8F1bbIP+mw1dmhHbtIe7hjcvSgAsPNwhoOMX/caco23xovuWBSuc2Nv06PgkPjXgp2zs+0MnGeLAIAfwqT+RiUMG2+Ho6T9zy6HG6ChL7BXUY7Cqc+nn9BfcQDY62AX6v8S/OtKsNfYHgA/gxuisSScDaBcDgzAbkEE+JpVGIA3uHwtRQ17coxkDtlvFG6YNkpc2IoeMjygUpqg1g7/WlEA2GmhXwYvq7sCD9lqPJBkcAM1Ng2ekO0h+Oog66LnRAROVxKAndCtidbgTggqShz6bqj+cyGYVpTNsDHOVZUe9QqrFACRPuji428n67+3Rp3dcgZuuPaV/pfUmgPwS0SAItXaLnibVQiAfwMv9b/WAx/3wy5U//aVcAM29m4kAjv4Pw5hbg5fgZ3LKwLAtBj/mjD4RqELv+Ird8MN2dAa2Gu64MQJmOID1lUKD8wLwGwSWvF2xlUeiJ9H+vfceOqfRqAPPOiefXcleFaRFnwbdrKrBmBakAr2/92DoGL/N96w/UcEdiICKgw+hQgIJtx/dQAwkipN/594BlT0/nayigDAfNi0KHoTva7MXVkcPAoigDJQK6zhlXmedx4AXmPb+I0aKPdjU4LwREVGKrpW+12H4Yz2XkekIre+AnHFBskxaOAPvg1N+FUAMAFhPgl3AIL/TP2/MLGDVWCY0Iny21tbW/cCbMHYNYwv7ei9f7oCwiUzP/gRgcEnYC833eHPzCwYALblticVoUrfCaL8H+35REXk9EnYrPL6KUMgDF8LB0Q9keqHoxXRg52IgMowMLhICChfu21Oj2guAP4ieIRnf+0QJP0PvxGviJoO8BTeUl4FWPPq79eIKlmeZNzJNlVCwNApVGFjH3pEFB0feUZeIADtH6Z0q9ELfj/avykMiCoz/iKsEHPqoVC6bBol7b0VkAEG/fAmWsONr/E8mbEFbl8YACeg1cjTP3egK4z2rzLR7/ejBwxF2/aOmYqA7Edr2AXJE0wbwdMLAWAl9yiNgTODz6L/64HXoCIAxPlDFW4I9kBFAIBPIAJ22DjAc1i1YdhYPgDLYWWIOGQaSSVc01uCT1USSaN+1haXgC9NjyYrIwNnoBd99yfgKHUi5IcL5QLA4vsIPLzJ/Qjm+gr5v5EIY17DHM3L2MRgRRAIYmT0CDqCr5IY2x6IszIBGIQHjTz9/0b7JFFqRfp/G7zTtcowZ2vqegcvq0xcoCq3tPu5J29Ui+avCgPAVgoT0gJPfxodoFt8FYn/6qIfsxkN8zSj7bfPVWR5xN3tL6ND9OlR4ET4rWIprCIAyH6FnoU90w7e0PYLFcn+Rupm5+8/0e4tdRXxinfO/CTkhf0D7DgFc/62T5UBgI+RB2QMwxg3AP5KPA/4RFw5PwJ2qEyVyRZkr14MZz3UlwBrj5QMwEHYRblVO5zuD6JHURHThNEOeEsDQIWOynzjAPpvRwl4cjS9hatoCgEwwSgEMl6CJ3yAalSpBEgHqNcYACRCm/KZ9ySBJs0+GAa5RAC+81VSAOXF9iQS6b61lZr6bxczuPMD0AVfqFSCZO2/oQlLth+lmC7wqdGSAGAnhAtth7fBjgQwWKGHgbUQrykFAPQ91lbqOweRBjyghUWtheYM8wF4nB0QFjDe8VEkgGTlElalkQAqa0flvjOJNLC9YxRa6Jv3Pl8KAK8DKUDo5VHyJNizFcwAntt5dn4WMKq/mDhXwSzhs4yUYO0vQmQJ4HNsXgCeh156jF54GL3pcaho3d/M4K+rtXNCYKxVj0QrWm/UA+NoCzUT3A1t8wGw/LGzTVwBTh30YwgwAJVtz0C4ZZW+TDavGVa1HIDXK1xyMIBBgT9ygpugJpa3zCQXgBeFngaXv40W5MX2SqfA+9HFmWjo3Wrf6qH/URM/PfhW79YJCpcrnSpvn7TZwD/rFxbWPzcAbZ/3f4kbomc5fS4gQcUG25YXbIeXR6hvm0io2NSahgb8r4F+8t9r1kzRXwfoG1kELy7YbltIOdom3pUJXt5kCJ9omxOAw5wulcfrBv4s1FppBdCSvsung4ViAqMt2GbOvK5YsqPsNgqtId9AHQ9vAuiOzAFAG0zRs5Dl9Co9v7eQ3ETf1mXF2mam5dqnChKhcQr/xLlyc7E7/O+tA1A+Rcyc3oH2fD946FumcngwG4DlLMBROr1xrOYifKJ8tAfBPlKM4Ufs4rsnYLzwBeNiEqNtjnvU2GEBWnAUDVqfb4Db9+OsvzgAg+QxLTV4oh9HF6DkkMxiAQvIQ/jTbJbZFU9DkeZJSUBRAIQEsM1Txe4xdWVBHNkG6Ax8POox8BBvZVEAOvYFRBpZJtooCWpzTs4PXvrMfPo7PwDz0kj5AGCH5D/kBBfYFykGgOYt+Ad9EFLRIywhx4n/jzmrHbxVdzqb+cqVd71rbV2hpgeb0DA3AAB1RVpkoT7CaRLpPX3h/HRDVaYB+ztart+C/vO3lL5oW0n9dzukrOawumP5gpEdbYPHWMgKGD0pACre2qJ9Nd+CzSQCxsCRzKnoqsyJAIqZDMHo6VmbCneWIv7maklaktUQA5OrcR5W3nGpQGq89tLuRaw8iEOL7SVfNChKnVYWBKAOBAP8IXJm8G65hPFvNuV0XwfBUb8DoNgd2Hvh2NSavDZ1DNjiIcA2JjEk0FggMzdUlZGz5gJw4LHDoHjhYCkEaFpSpBEEaB6KPk1dpXyc0ttB8Ibg4NoDQgRuywegfw9sQHRaUFh6azaXEpExx5I5muRongOCQgy3uHXXcnRzzS7SBJTyDbCnPw+AoPDPwlE/QwbwlUAA7lz5l3KkwHXN19HMnZRWbcwf5YZg/MOP5wEQp3gRncBReEHxL5//0S1QLWUwn2SiJixBWgjcNxAA8nK/chHuIncQg8K1+RzAw0UPfBlQAEpZesRM6aF2Ng5bLOahIUuj85A1YUqBIDlvIAQ2oiGA20VE4E95FBoA7POUCTUq//QYeEa2RudPSjKY1QCQXLlGv6fZ6tDsA6nBjaIIa6P3jez9sO9lDEUx3r+QDcDdSdbE86ZB1JQflpKUNGsSIFmz/B6zRbxudia4GEiO4Tm9ojmMbL2jeqiiCLS/ZWvBDrby1JA+3a8BEIzS/FHT7visn2fQSmkOPsimQg/Pu9zMvSTJ5F6QDJiRYyRLRQHYA901yZnB3TTUnuh0FgA0h7oUnaA/hVaFDZb2gFZJCIClWJQAMRdHYEESQFZWqjCJvocprRjytnAavCMTgAjET/JESDtTvOyJ0kQ0pgFQrH8yIuNGLiiG0Xy3N1UcgJU4vMf28NrH0Me0zEpVOg402n79LugeCZbskZEdlKrn6J08BMwlSY0LYAEzNCJ09VBRJXgLBkYa4PRbNuPSlDcoAHiMW0cvnEIKLH1eKkY0aJqd21uA+gUNowU6Fyg7cxoCcvJ+SYlv9HgeSwPA4FWeLov29I305mYNi/bMDE5pTh2AeeLiuT/C+SNW8ALzfG8UtQPQOzJw9+d54tMvJJ0DkOSm4TjcD7uUfVFW6hgNcR6UmhfFapvJyEiJ5uJ5uAW0c5F/UuzwDTjOTf7nUwAc/OEG7hzcDwEVpufvubPa6uRjw4gGTPVWV3XlmsvKOz0saWFlgQucPOmSMq6y24pvN5aCwBi0BLCb5PRtgA/oAERgM9Vu+aPgVzzRmfkBsJLv76Qn4AhIlW4u7F+9lBFo5DWTyyliTRmYVYQgJfHF3dFxxS/cfsMBnhao4g5CL2eF+6E1VJL8OzUDiF9ZLy2pfJNMzcLLmOMSHm5jW1etO90lqkGoFeOdAHo9dj4NTwDw2hWj99zDFAd1lGah6CvdGhSLgEBCdkgFQuxsCMgJZwk97nKU1P0OsnNVzMt9oYjOAdw5bAD/QGhrCQDI6N7w73Sw4jmhq0XgkBZpuOZAmBBIC4ppX2kAbA0NyDwv3bRb44DvwzYKBHecYL3KiWgpeRk9DnJbpSWLhYAmAO45EXCy9AhIpdnC/qfQDvhuoWXm22jqo4rWxbfwbHg7lJQKIs1P8LyHlDDNRVRX0VK9MsUwnsh6Z0nmVZI1gypLC7rGUAc+/A0tHvBzAEZhAwrERQQA+aG0kiDLrbc6kXx09TNZb61ga3RaTSnFRlJ243tpOZCs+kUUb+tvm5y33lqaBMSR6eGTcJGnBkcJAHkmiBRg2L0JPEqwnMg1RYBSxTNfTOswRhpaSsCaEgKTXrXD3KmsfBkBp1wXVzxwGxnCJupuFQp9N58R9hE0pdenWVIIIBcNpd8Uv1OZjKFM4yySJeaci2FoOOf5h8As6Sk1izYmzQmdFkwxi/bxYT0pVQ+lp05Q0FuwszRT3I2/CQDSB2+0HTa0RMsqUNMUUJLNlPdy19cPpwWIDbudTrdlMisaYKy+vpmlXf7YsHuF0z1cIH1eL+XIFl7RqKfZEnLaIxPvlFPK1RFt2QAfipIhbIW/QgAix6heww7RpFLe5DsTpho9EDPGFdw7bOwRdnLSmtCnCuUUAvg2vesyy+Lp3S5T2quL5fqa2eLOHV9mTfk8GQFTGT6QMANgV4JRmgUy2o5FoCoC8dWoD2QbR/rKKr+QJV3+9EkCesnF1ZHmLFN92oHizytdFnLilKRcry7dtJ4lct52O3QXTM40x2VGze0jDcBolnB1ECJVaylPbLSdHQBviP2gnKBVF1NzKng10YP0QHOW6ZZcesagJ51CkrNdXYosMnlgNtUzcwF2lKQVoscxaSHJ9ygLeWH0AZJ7DwxWHQThFlaBWtKUcE5OEC1VTB8LfF6MTfKmDCUXMwsHUtLxyp9WQuEZzri51rPGPObtQRlAJ5iiYUuKhRvLAsBHPa3i7v96OIwA0KtuaA+GuqGsTag0cazmIyOlKSvPPeROO3Z6BY3eo7EM/si8qDkDW71nwwXccEn7IlSCTnGZY11ZAAShO/SpdtoVhQrzq7bwSfEpgIdRM3aWwQC6mHZycTSlBrfAnCkOkawnkARhufMdXFMsd9ZNKtAzxngGYoUzg4Wry6OAndAQehj4VGgA4lX/82vIBieDwN2g0jdik/U+iJTnPk4B/DmGCwRIJjmVQavOdqIyUMroh0PXHfFdcsaE1F9rCQjkzVjWEJRhBoLoCkX9lAff3V8FYT5Rcgd4beWUqacUkAaOyYzS37/2HP3luQJVE8TTMidHDkDhNAIKtjkj28p7VpR6Ee7JxhQHlpd57ACbF/6IpsIMYSSDbp4eehgCAX2uoOSsLVfANCGYuMpaTDnJDQ0mmVNbYQkQs2iu7HyD1jMZLl/O8BFT5CE13qpdFmPlTT3dAccD8MdwnHNfFRqBpegS3U+RUDmLteRsBaS8hDCIk9kcYPqvJkHyFm4qNNPeKOUUU3AE5OwowyQyf+hiJdbp2LgzoiL9snIrS7jT3w6t2HEvAtDCs0O3szL9QHOmqZaFH+BGJ2AoxwqYWFr1+TwC4WWWTTnqzwGs12TZpfeMrl1HsrWO57AZsET6U4nEkvL9QGpt6AuyU3wu6B6oYigJhr0/ZVuVcBmhYGoohOnTCE50IGbK1n7OiqYsMbFk6wDepDFtIVCGdOEyiy/CP1iyXGQ9BbBkybwTEwUJPKwcANjLI+Kql+9FAPy/hSHhfijfDUpNXaQ7IGd1ziQLDxjFWTy+7i5nZHroc1ygND4ZzqAAM6CmS18Hcz53StKCg/G3P2gHSCIA956tohVlTew8qkV5B0HkeOu8A6ZJbWY/VSFiakad6BTqIZ5fY0ELS0X4kqtHmwfhrrSc4kA3RxrpAT/znAVD7AwfMyNpVP7kE9sUehDuYBgDrdpcNUWRwJ+PwYOB8uqwM8oj0jNZukFqFoGeiepDhL1Ad8GiKcOkrkSiyNRkJf0WAOwws7RwmYRGxqSUopkyYqzUy8S6sgHogEArxBlFA+NVj9AukUc+Ttnify5di5icHYdo2plIscgkpQNkkQ3gkycraNQT2fmTmBMvYumZMOFI6G6QQ05nYE1Wp9NqyizB081BuX4gnyOl7OcpoEniR6rstE0kfIh8A18ZFJATh+jVAvWCSHUcLHIqgruVsOAo6T6vnPngQjgo6Df3ZDl4eiFGZvVZguGf9KzZivIp4Gny+j5ENSEGe5XXQEHRqSNKVxkApNygDAV0SLrDIzCyWETmQ2guuXnCFUpxOpXSWLSSIqH3Jp4Aa04Jl/i8JTdwdExSCsaV6YqX1wahSznyZb6IyFvVwtdq+l5q6i3LD9LDlRwflQan8ERaM3bHIlDCrg3lShSf4HFAgSB3SK6WcgMLc1oCTLHyJcAHvU1H2/n6uJYqCoZ74V1BwxehjI3JY7kciMNp0qPjzBGR/+M7whdelxFBpTyelEBxAdAMhNZfU8r7yw6v0LCY04ljnjgvt30EvmgI1vEZUVUDALaOrIEy9ol058UhZjgkpUK4VPeGNXupi8psIsWdFp0ozg1peArDrwe5jrzAUxh/0X9ERVooB8IFWDOyFURGoIr2l3gEYBm+UwYAupg2Z3iPmnsrCmQtZmyUIHNlumtpB7KaLARvZDVNUoZXqc8KpnomQ2oGgBwLOc9bKrethPtGlgFfuXO8ijKiawAaVq8pIxuQkbVl+ahIrkb93XpHdm4nVWGM5l/34P5a9xwTkxlxUqaamEHWHYuY/m69lJtIKicjsD2EfV5DZ8BWYVRcO4US8MF4OY5QQio0Ja2HqpLkcFnr3c7q1BvpwnFzRi7YWl/vdLpSo0sRY9rHzglMzI0rVjSa81xx00KKMPsjcQKA9lxsqgoZDDUYGXQ3jfWXPr0wWThrm+mqZteNp3Id5oxIIXsmVNL6oumMab6M5JKCifPSXOGV29HoQbjGYAiRChgbALYpT5U8KZBpqrNntBoLz2Vn6HN67AomDtM+tmvO2FRe4JSAlhiHzynbALafJBVAAE5up6NaNkOpwZClWNbWXKRiJsdUFZzy1y2qXAq5mYsMQYktAlvoeKixkxoHrKKDkpQzZQBQLRULxJySlF/vEsvO6xZCQMv/mfNnBedzxc0LAeCMgiowtoo4gACIEwBbSgZAXy0kVRdwQvJWktHMiTlbg/Jh0tlkLmwLeKIL40Ds6FllF0B8wQDMkY9GZ57K1jJXDrECg9RcnXVNegJRn25x7ChpCBxQEQDKUwELzJOPNlsd6Xo+NxTYh4Qmu7W5YWwJ67oUkrp9qZ77GYQfKJU7JVBIBconQTOfCqfeNRdj6kl3vdX1dWt9Y2yO+gqz22n9utVaP5z2nSkjLppz7p7dql1Wv6DlKFkkuAAzCLeu+ANqK0oJxIopaZFi3yHt1sNz33XoD0q6bG4z6OMApByh6f4Kbpkjk48/bxG3uOjaL6rSHKFphRyhhbnCmsAuQrOUc+sFPkGWK4wqUDuOwVCoAa7LiWHXo2UFQ8f5WqFyw+Gbu2nh8CO0xVyVKI/g78z8qgCgJUQyM0LlpsRu7rYnMyW2wKToTd0oKTrxN1pSdEFp8Zu88bT4YS0tLiZGTpc3MXKTt6yJET41hm+pgTKmxm7yljU1xidHWR9Njnb8qgCQMTk6xafHVx/5SNnT4zdzy5genxYFEkkZuj/4HviVaWOhdIGEKJGB6FblVZB/NbpPJTLjokTm3oUXSd3EjRdJ1elFUlqZ3P5yy+Ruaj8oVSbXmiqUbC+zUDK7xSzzRavm0lJXlmsBQGah5A/1UtnbyyqVtSw8KucfLXNKW7YMD1kqR1AZpbIHNlWxMoulsbcsd43msNNZKI1vdh5KdbUxNRfqdrmKIiY7D7GiclQpBDKLpZ/8VNVL6XL5rSWUy9OWEAmHmI+xiLyezJcLxXIekM9pJ0RGmKdRtYIPujjBCkMgJwqnw93Ozupqd6UQyCqX/0pVRxkLJkiR+fK1rDmxGK2gTU9/ppBypFezOqUl2swXrQPVK+XyRvqQJOUnms3a8vgFVQIUarRgIqgvmGivOsx3E6A6MbWEhbOyKNlyMarbdXY6h0Hs+LNEWpet2HzQ9QIa2USlPEzsPFBvKpz0N8OkKbfu1wLrrGIzIokmQSojAnzJTJ9YMQ8H9UVTx9Aeht6aJzFudWibJ/G+VotdC/RazpzhGZb0qkGqZ9IKZJ04jk6pwLyfLLQjb0KMl4ZIrhVmBN5RIQ7gi6YGtUVTa/Vlc30MGkbm3LVYW/BACtDMtMpIkwyM12vplTvp5tDFmSpktZV+bnzxjqlAeTelx510m5wd+Jx8iTZ+HcpQ7iyQuT53RVmpCPSNNKAi6MvmAPSFk/H5fMFm4i+JZsSGtf43i8rgvJJ1mr3NVAApBmbqhWQiuWnOV2Z3tZhQzK55IkhMRLjmxJJs4uAUa10QKZAfmPwv6YWT8G5t6WzV/Etn661uB692EBXhYm6a+pe3X9iwSdIK+DgZOHllH75o/qyUWVqnt0MZ+++lOkV7MImlErQ4I0dvzKa8qclYIlHKHgodUVVfOuvV1g6Xunha5oLtkCGm7yBkEQWL+QSd2j+K14UluCagAlh7TPmFfbxmRDKZlkhiuPV3uUowMK9zmnKtjAyypEmdBfS1BC7JVErddLtw+tOLp+WZoxnL5+feUB+fCXlqSPSfikLFjjKcAWkJtZADM1d27YFnHYL05B408uDibJFTLsCXRKAJqG7M/INVEsLCNxMwuTXViGllBOB0MpahLlzp3DAkZ7hOlkIakrV8ntHyeTiduYHCV+byAYW9j2lVsc2CF2i7ODNkzvBZdpjSFawaGfBFBM1kBfhD9pgzOKtTWuJqrM7RDbFQREM4YeZ95b3nN47FBAyscYXL5cSvt6wzFdCtArwYF5EQbaDQBL6I2EJD5YHh7eds6hwHMIrFK1bB6mIJt5lvp4JI0KM01zfDOhm0ZU5iGzROfI59JB/MIXU2C7lltBm3NW3rnZJY/iI5h8z6g0+aaJl8jO6H7ga/qzmBGmJ1mKzIQCYHRgcwqRUiOPlKJTRJzk7OFNw9AXao0JJavoXGH8M9GVtoaJuo/O3TsEv5zTmiAdrfLsGGSL4lXsdnRt7RSp8n68ldc5n4whAzar2OvUsUPfOJ/2bHEvR0ZScRvpS554lD1Ikk5EwFID/SnBkKIK9e5h2m6lO+h49J20nEyS2su9HEdxLB19Ua+RYILvufUnrh/gcyN1ER2+gYpmDL9Bzb6CDJiJKcRr5zB4pCDGIOrqfP4eBwGtMYglwAy7A2uMhjVAwhV0vV+ETDfGUEOnYZhpO2BSB5b8ZXwxkKoNdIWCw6J36dQ1dNFtgl026NksN6iCsIKQD3svFx1jnwO4dIT6t7CkSCvaH44OR45jY6fCOlpUbvueAcGynx8i2pnmklHKI6ib7ShT0mRTA5JxPioeslreRriBhQW9VnJhcCFWPSQfssuBNWOcvaP0rYoLVbkRaADGsRcwtI8NsexbF3cgEgQnajkbA6J7kTibeoryZ1qJf44gThfeQDoNrgBM8CpTdS2sMDgwCGA3NspWUxEdtz/jMleFUf7SPGSyDp2RzrwLpkieOvuaY45MYVVqfMmbzeja/dJAqc5UgkZmdzgDWhAnVyLdLNoClDAIAlXLDDwfeO4k6llX6krKvwmMmGulH2TJNmHmuwhFTEUVrdiq6P2D5R30qrDt6sFZupHS2+mZqVy/dnafAPSXwlI+//pGVo2MT5up5Lbb3LxGMXbIesfCEUvXx0n0MSi4VWSKZqB5LZUOrZcNQOISyHHClPmMQstR7UArPV+Elt5XmnZBp28ych0be6e4R7QkX4pmEaeyt3t/hqgkIx50x0SjkKUb6ZWji1mRp8AMR2eqcg0FKkSoA8LyvvpHTZwbdK4P1nlhgVTjt4fSA6urwAkK9+qRabAfGFINbGdbTeW1duHGg5baLwPtwJSq8W5zY9xRHN5EhQ8Ri9JSNLuPjYulNVaEI7HzXzoJORpTFPWqXCRaTJgtvpkW006BsqztadK8SAJADCXrmpD8R/fGuIGO+SGS6Tt+YU+yhQzJgQY2YimC7zftNKH+5CS1Q6B80srQJasaAz5Uh1Yh9lYQToAwnuDLhS/GiKDUGs0WHSC8VMfB0BmiT8h4vYhPqPNsUs52j0uboeZRd208a3kJlOAZDaUpMFR3rhcKG5FFJK7rFy9nHx/romaQNh7sGQEhIOdImVoSMkWZrJMsTo0dFRdGquMT5egptql4mJpyOjTki5nHIm3NriOjOneguBXL1D/I13Ew6ZKFFkdZBlwpui/M9yyXASA7vERpeyIzeCPgy9I8Hl0QPGnC01U5uqDtAO7GsLBAExSaxVRKBJ5U1it1y+t41D0kQDB2odPQvjIUMjD/7JahIndYqUmFUSYk5ppX0pJcALPwuQ3kqHu9IoMOC2cpx7yAKL1RRcYBJEOCLDgP+ilec4LLRzjYOhFJioCpW74o68zAvfVHUgf1NVOlwB7YLt15+GrSP74c8K2kBe9mzWV3RoO0pyABw07khiDj7o9TwWTFhQMB1sSHiFBIBrXbNgQlhHSa5D6bs78ite8UoTapIkdg0kQ2GWxfJhErjLfDXyZWcn3RDdKwSBVlWil2XmA2VCfGUkJUeOFXiLpwKefos0wK4ZfAFAFDb/d86Le44pXrhSLBdiZbxOVhIV4JZU5oP3SyMyhxhoJ0m7W2TDmM59/EoTfcCU2jGYM15ewWfsUXGxVI1/wBBS0oIhoWTa3zgL1jv1G7t2aFuskFW1Nhc43yCZ3lh51bRWGFtoa+1Cs6SUyXNzv3QYe+Zw6pEYz0zwdVJO4ZZe5mt8HTt4QPicyIYh+XGxdNRbteXCk+ltx9Cg5UXIDGKdjkcd1cQLFtjRmY4cyFuiG3DXW3J0yoTwZyWdQslbccSsUoJbxFwA+NbaAzz0UfWD1DQA/HVic/XH903UdBfMjZpTkcVkY+NspnSY68X630anVWxtmiAGSvCV8yi8Gnk7D/G5A7fzkDWnglhuLFhS2hNLP3/G98Gs04rhHxt2rnC693FadeJdG7VY3LLiVrKEj2q452RDe0Mbmba5OmRvrs7O8O31H+Tb67/VUTQhUmwKy8z/c/B1P1aNja3cOciaMCgjhSWyHPPmgQUnZj0SWcWUzmS2PW8hBQb5kbJNLJm9vT66P9w56LkDPCP3Rcs69ZXpSQpB+8T0ZnwIdBYpftQTgBaxTBgdB8vVpvd5dCRbKClAnTVnrsOWxSJ7EaLnmADYWrP3wxceEgcsPJ4DQBQmxBEbd5V6xEZewzjHMUwoYCxcT1isc5BNiMGitZiQtixAexL6dg25TTtig+pDDemNM1MJkE9ybrAhAKUdspIvsis0T9wRQ78JnYNm0yKfMcJJ3yGbs4N2qciCIzpk5YXUISvxPAC+e668Y3YKJQxNlMh1zHJHpr4xI6JbrJbIm5BolLK2aMieEEofs8N25gGQcdDSrtIOWsoPl8jEuyZ5foo2BDZ9dlF7nx0zpVLptOayAMvQQUvddNCSschBS5lHbYW8qBHltmFJ3+2ZL/1Cy3x5zvFn1GS98X+V+5WOvJCX1q4WXnE3CN7QuU8+ph24V+CorZzD1iJliwA5b47UrkIIxQ7Bf3IPZU/1heLZoyL6LZDIG2D+CfyvRy5GgdW5c9KyOSEVPpZCZkfnO2wtfdyeb3ZBLGB21msr5BAB9Hrm2egVe/3O7Dq9zb4zvwQMmWOWrBU2w86cxDcCtsJd0NsgBpg9Mfdxe6kDFzfDCzVjEXPZnJy5na6446x5eHi4ecjd6PystdNa/R+qXXQ0pSnd0vvlpxte4XLRMQKd1kMr3O6hy8PmYXNPDjx0npFctIYlf0IwMlbzgraHdtEDF/UjN8N9e+iM0tvL9NpShnidGTvc2Yl9cCQyuljChtpF/2IyJRyOTmvnCmeju9nck+cVZZYTFRy41/mRm2P+OY/cBIhoh652lHboqpz5bT1yc3099tqU12d8J4EDWt156FBn56H6Wxsb3W632B/bzVtzM/5o5O/Qi8ZbnVa8kISgOmEqeD+Hq9Na745NsjQM5rlnhOnQ1dvnO3SVRCDj2N05AUgx2r6YGx/Y5TBlP2F1dafTWd9oHo7FiOOvzuAxmJQv19c7rahCWYAgElYUith89+fH7p6Y/9jd1MHLAxvH0Ghumee+PVS8lO651mu3u2h/UVzNGBNYhrA9ZylIkky2yJcb/30zikG9c8WKFSgLnZ2ZZ5hwDpFSpy8IwB3VnfXFRYBtQddm+4w4eDmQc5DWHEdv7wgWX0Ulu63ptb9IWofq3RbzZA4vcMbW0UBDZ04VlmlvTRIc7kY39hX76OKdW/CW/MX31p15Y1bxQlIYubmP3k4dvv6BOB2+Plr0nm59zK31zZnTHBTzmQsFb5ljjGrOSdLhMBUiySWSZgvEATMuFxcCK1JgduPv4X1cQjCKbzgwAK2h32p71z8pnOBycr45ALR93v8lA0WLE0gbB4pXC1gS+mE3GiPk+x60T5Yl3Wu52V3PNSaf0x51EKlZrU4keeTFW83mYXld5U5g3UQMiAJAeQDD73dE5gQATSWtpTIkvxcHm/Ji+zyPYUFzXEDjMyg5hibRms+RSF7Wxubmyz3FLasFhp57bgiD/phFbzmCJZrZPARzOl3tL9lscL6fm0Dvf3oR5gZg+WM8NdQCf3XQX7NeT5wVZjS54Kinul5vtaYGXJv7+DXse+LrLlfewUxcztHzQTZobHbHKjj+2IX1NWei/BABQ9PZvJqJvIKI56lkiNZSPowhwTiUv6KcmYcbU0Ne6GiQkhpxQDUl/662td02hUHAaVolSUVBz8N8AMAdNHFkCD0wGkdngD1b1liQccgncuK0hOC0QoxmzSAzvIp8nxRciatNKLCvkgsQTLIQlcXBf4P5AdgXoYgBlSD+yRM13hJPXRF+QXXWCLqQJ9EXamwcMltirFRR2sFksxm9RafTucKVuOr64GfBW3NibRtXAEPQ96kSAGAnOF+iy/wGp887SnbX1pm4YUTzMCybi9CGOUVe2Y3SpUOWIUsJZU7ltEHsgl1zAdC2DbASAAAY/Sr6gwblY1/YiUqwo730zECzO/ta7JBlYUNoXuiBejnwrf0aKsD59o8ptFLeX2jj4EIATLADGBIYL0FyjCk26CtnFCxkGc03yPIz1oe2/DOn4nCJR7kFGb1gWdxhqqGhsOFzLFjjncsW5lpBuKEaWcCgFuIZvVDwzPuCAETex5eVGsOwEexIA364KdsWJIBd+PA062e0sdsjJQMAW7460cQ/9HEfRkXbd999vfpQ19ERWehnd27cjjHQ/b+kCNewyt/2KSgdAOYXvNkCd3wa1egW3/euS/eX8/Nf22cWZAq+1/4yusDJEzThYzB+C5KsDADgBwPwoJHnD4MdPUikb1d+bNvqoO1wWzSKP2BTWyH97AfY2+AJQv9CAEACVJWf1k3zNJ9RLRrZFqsNZvF9RAO1r8IYPIJBwf6FGeSJj9wZjN+JLd42ujGd12QzeUtTHsvNCrNZCAYMRkPo0pn+8q0KiyMBPoIE+Got6fIDcVYmALAcVoboiGo/ewLC6Ez864KGIetf5/0+rSfvZbDX7kl2XbSHk/aLXUmP3QO5AGxkYSro5adARcolAtJhDOdfg93kAYRWYnfKBQBWQpiDtzuehF1oCp5YgFeW7P5xt9Z+/GMPD875SREHf/ozQ61tHCXMvg2/ZNxWa/jZQ5Hs+/8Nj0kMwoUbLRP389wAbIyf4WIcnmOLpOIAYATl5erDTiehi1IK5QIQge2GzNba6v0TtE18CqZ2qTGwvWmpcds249Km7QHj0lp7esZWdMKf+mDo75aXO/6emi5InmacAL1wmi0EAHgfDyEQf/9GDCmmYGeZMpALQK2xFnEcJA+dihQyJYCmrL+addZbBw/LtRYub8ngTngT/beNr4ugRp3zMPG5AOgPsoAwBX2jSKlxeKK8+ctsAIwb/G+GTwbYbVSrodYYjIHxEUPtNgRghACoUbP3M+wQOUzRJsqBnn0C4mi44n3ClAeO3CkvEADmP8c5BAPDU0FEYALuLus8vlwAaG5S2Uf9ZGPj4+PT7z0wPh6Mr5maejKI/+xj0WwVCKY+upr1lAHAxAW/orJPD6CeUUy3+9wZtkAA8F68po58Yv9BdIj88QHWfxUAANuw6lgdgwjz2jbcq47b/uHen//c9g+2cfXeDbZXWDbVx/1qigRfXLmp1HCEJeGoEoDvBjmHo/bIc2+RNjcAkSsCxtopGPMjAgdYsiwJGMvigFUbmmr5NhVrAWm/1rbGYCQOMBrW8H9mrdljsNu2KkUeLfB6qV/qhyBGsMkxmKolA2CHZ+EqAGBkTzkCHlg5iFowBfHSeSACfVkAKKsDlG8nAGjjksC4QVgBw7io21mb7QZ6NQHAq+wfHixN/dmL4MH+X5iAAwQf9j/Izl0FADyk5FPGqzzwFCKALL6xDHX8X4oxrQIt3AOmT+8REtCAEtCFEmBsEBKQPWUT4Vs8CE+Iw1YKAEG0fyoM+mBqlchqxef7yLwAsJ3wbXKIEIG+AbSGnjISJO3pUcS215c8LPp4246+rcuWeaYb3rfVP7F1WcO0B/859tAPchwxu/bh2vC50vZ6ZKPYfy+Mvg0e6r/h27CTXTUA5BB1aTwwOooekb10j0huC+oisLRWTSckZGb3ftNrP9qFntGr3m/u2sz/mUOCM/EXA0ZNdNpL6/+z6P+i1+iDN6n/ta/go0MFAGB3wyv0JF86AH2b0SteD+2lIvB92KwhUGv73olI2sbb0ClCRwhV4HeRq8b5P3MXLp+AF8Rnw9HbSup/O8Y/dtjcBwdqhQO9cnlFAIBNfUIG0CNKxjEyss2yr5TU/01t55l//fGTJ5sCdmb2dfSnAKCizIDwBOm4J0GCuSXKbXw+2/iz0na3+XT//yCKeoNSwDT+3tIi2KqSevKEmFih6pIJFlSU7eArgwof2M1y4yyKBcgVJitgMPymje9mlcv0M7S5hSF0piQ3cBSFDZ3V5DOCOozd4C/pEUsDgJ0W1tDwCnv8CjxkC5USGkWSe8PU9mITL8JaycUPLtS1UjRYYyRX2FhD0eC3f2M67w4d0ELbXR4sif731tgegn8bZF0GMVQl2uuqEkfxPEdgqVF9gI0BGoP1MF+I2gHjtbntW3p9UgSuhIMTCErwWfxx5U/CuwsGI9Gw4eSZZ+bvCOrIeqR/6IMHaJtIsv+l1nuXCsDM61y0UHD9EB9AKrQ9MI8QRKN93d/8f1nNO6YzffRCbrqk4JnPPlC98+cCWB+wAIb/A0nw0y6RRFYDrMIAkI/JMzRGJQyP347+NhLOlUFYcGNtMrS1tTE22NaG9rJwyucvps+yeZNBg59G6x86CvfHhfmnJyx9j+jSAWBx4PkVkq+JIDCVZG7OetJoe0d7dis7xc3mDb4oOvHWqAziazX6C5yBZ9giAAAYDPMMC1qsd8B3EJ0O2zR8eRMsapuPyeQO6LOh9Q+eAvYz8XDHoJxpjHIAgO+3wXruY9g8MJaEIyr6XTAww+A6NTbzHWS/EfUXFP15uHgavXD4K7BYAEBPB/ycu3bGb0M0CNCrBDwwE7xeAATvxm4r3WijoqIEyqj8LnT0w+IBAHAK43TuoKp+GN0PZ2013lnYc1324mzzwSxq/1nYPwoTl0TYuBsfEBYVAPjuuWMtXA0UO/Tvp20IaQi+fM0nxP9igA5GUTxAHq9d4dav5Rh8FxYbAOgZoO/jdPMJeCoJt3hrkBLAt+ladr8fnYM3bYq3B974HPQIal5lh/Pl13RVLeDLnwF/QGjcCwAb22CzWqNOAzt4zaRAPshgGr80CIN+gBfEcARQJ/vhWgAA8FqE8YgLhWACPoneEFKRivb4jv5rNfpBlUv/2O2gpU4/uJ7Jry3kbgsCgO2og7CwOobWY5BEKrAjG6IUDPYsdvd7BhkEUetQ+LYngbWKgbCFoWMHu2YA8Nye/t10ZFE7eoS7FAVlEr6wqJsT+zrE6Pfiy3aCXRsFVkrIWFEAYPNTkNS+Hn0BSPrgSK9NaWkAiD+5SKe1zLyGvWxoUWy9R2B0J0C4hQ+BwRaEOxcseQsGAKJv4Ag0CQhawigFdQAXbTW2bgpPD0Yq3v0Oygt120ZsF1H+cPT/RHTf2GTnjtC1BwAd0Y+C32vgQbKBpL8NedCj1ihe1IK6ZEUJceI80n2fVwmpJG3oAgS9RjL9xhF0yKafvApnvOrqVBLgH1tE6tbgxUcb/SN8vFYcpe538K+Hn49WpPfP0xoH1quOKK0I8134pWHBPwZjyz/CVe6IXnWVavnEZ2AqIKYvTt6DivDu4DEUVBSDFl4PMTZ6lc6BPDpA2uRpUUbUbkp9nSbdN4p0cWAc4MpVno5UdbXDg/HREbvNwF1Rg83DYGb/7Rgi2gMorvdRgeEHOjYtUBCimzpos6fNW9WQErCj9W9H2WceVUyXGWx2BmuvWtGqrl5CB31kj/Snap1AoaTJI3+rDQ1jNw8V2+8M7izrUft3Bu/kPOrvVpURW6ufMh99AFv+XQpr5L6nD17901dVQkkH67gUcEUwNqnhh7DLVJg8ZreFFKXFPspJqmOPr60EtmJtvj18IoD9xN4SUkI2+xj+Yz/e72/DapMm/Db7MahbXolnr6oMS49iQLwtoDGTweY9QJHzL+kvntYNykhIbd2qZQ0iHW2+eHywbWV/D4tojfX0r2yLn4g/3aZPAfm3tqqhEWVDK2eS99PU2AGvTb9/gE5L3FyZJ68QAMAu4KjRCAkxMB7vIv33VVGmINjgpd7YAq32cOYsX6rWIHNGoD1s97bYCDNvA03tDr6barX9XTajUeu+ily79vFK+dyVAoASFH+J9rqrSQwTjZO34SyB4KM5P/kbnlcCqA+h1QHVu7532Zr7+vq2bz+zBdvs9um+vvvWfLF3vVcNhOiaQJfnG+RNRh/ej97VsYb1OPZa70NdKEl/WcEETAUBwNCYSMmuKtrTGg3KPRefpD/86cG7RJmCx976oGpTQiMjI6FQk6K1phC+YQgpNvXBVrtH3OsuH8+577bfc6/ee+Mq1U6IVvRUvIoCgGM28zGUaDutQKZl2Ci2xsB6e9/LvEsP79fyVX8+PdawbNmaXrt9Fza7vXfNsi82BIN/rnlX7X98F/0+FrSvDxhSY28I2FFVxi5EK/vEFQYA4O8/cQJ/bvFuqNUIm37Z1O4pseigp23gX6pOFXTeDo9+6F8GPnqB72Xnn+pWbXrn6deGV+jzJ7ZUPNyuOABE9AepFOLNXlXnA5IEw6qmDd6LB/zvfWCujx7ZkQzbW483nazVOI/GfrXaHaYI3BdZhIddDADIkfHTBhQf3XupqUkfRgGDYbXNpnq9vb0NDVPjvu1j8Xh8u298qqGhu7erS7XZVhsMmR8wNG24tJeMxJh/kbJNiwQADdgeXhLjt7dir0Sfluo4cChqa5tOrsJ2sqm2Nv2ufhm+Xm1r6T7Kb3W4btEec/EA4FGsn+z+jzZ7ui4F0EUQcr10qaFIo79wGNCGqus9m3+EHx7wL1/UmafFBYACGt8ewdv7XrW33rPh3lVcrflYZwHBu20wrrr33nvQXxLlAtF3LX6yfbEBEKzY1uHTPOFbjnrG7a2tKro8TaHVq5uwrcZfoePqJa/XPu4JnuV+5ZWNvo62yLV4tv8PuwmJhMlb6+4AAAAASUVORK5CYII=";
 document.getElementById('logoTop').src = LOGO;
 document.getElementById('logoHero').src = LOGO;
+document.getElementById('logoDrawer').src = LOGO;
 
 const DEMO_MENU = [
  {id:'m1',name:'চকলেট স্টিক ওয়াফল',category:'ওয়াফল',price:90,available:true},
@@ -621,11 +707,242 @@ document.addEventListener('click',e=>{
 let orderSubmitting=false, posSubmitting=false, tenderSubmitting=false;
 // order list state (মালিক + ক্যাশিয়ার দুই panel-এই একই)
 let ordersView='active'; const openOrderIds=new Set();
+function dhakaToday(){
+  try{
+    const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    if(/^\d{4}-\d{2}-\d{2}$/.test(p)) return p;
+  }catch(e){}
+  const d=new Date(Date.now()+6*3600*1000);
+  return d.toISOString().slice(0,10);
+}
+function shiftDateStr(ds,days){
+  const d=new Date(ds+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+days);
+  return d.toISOString().slice(0,10);
+}
+let orderDate=dhakaToday();           // default: আজকের order (Bangladesh তারিখ)
+let dateOrdersCache={}, dateOrdersLoading='';
+let ordersShown=[];                    // বর্তমানে দেখানো তারিখের order (tender/print index এর জন্য)
+async function fetchDateOrders(ds){
+  if(dateOrdersLoading===ds) return;
+  dateOrdersLoading=ds;
+  try{
+    const d=await api({action:'ordersByDate',pin:ownerPin,role:panelRole,date:ds});
+    dateOrdersCache[ds]=d.orders||[];
+  }catch(err){ toast(err.message); dateOrdersCache[ds]=dateOrdersCache[ds]||[]; }
+  if(dateOrdersLoading===ds) dateOrdersLoading='';
+  if(orderDate===ds && admin) renderOrders();
+}
+function setOrderDate(ds){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||'')) return;
+  orderDate=ds;
+  renderOrders();
+  if(ds!==dhakaToday() && !dateOrdersCache[ds]) fetchDateOrders(ds);
+  else if(ds===dhakaToday() && admin && (admin.orders||[]).length>=60 && !dateOrdersCache[ds]) fetchDateOrders(ds);
+}
 function isCompletedOrder(r){
   return String(r['পেমেন্ট অবস্থা']||'বাকি')==='পরিশোধিত'
       || String(r['অবস্থা'])==='বাতিল'
       || String(r['অবস্থা'])==='সম্পন্ন';
 }
+
+
+// ---------- ভাষা: বাংলা ⇄ English (পুরা site; menu item-এর নাম বদলায় না) ----------
+let LANG = 'bn';
+try{ LANG = localStorage.getItem('tw_lang')==='en' ? 'en' : 'bn'; }catch(e){}
+const EN_EXACT = {'সব':'All','ওয়াফল':'Waffle','ক্রিসপি':'Crispy','বার্গার':'Burger','পানীয়':'Drinks',
+ 'আইসক্রিম':'Ice Cream','কফি':'Coffee','মেনু':'Menu','অর্ডার':'Orders','বুকিং':'Bookings','হিসাব':'Accounts',
+ 'নতুন':'New','চালু':'On','বন্ধ':'Closed','জন':'people','মোট':'Total','নং':'No.','নাম':'Name','সময়':'Time',
+ 'তারিখ':'Date','ঠিকানা':'Address','মোবাইল':'Mobile','ছাড়':'Discount','ফেরত':'Change','রসিদ':'Receipt',
+ 'বাকি':'Due','সম্পন্ন':'Completed','বাতিল':'Cancelled','ক্যাশ':'Cash','বিকাশ':'bKash','নগদ':'Nagad','কার্ড':'Card'};
+const EN_MAP = {
+ 'স্টুডেন্ট ক্যাফে • করিকান্দি বাজার, তিতাস, কুমিল্লা':'Student Cafe • Karikandi Bazar, Titas, Cumilla',
+ 'ওয়াফল • ক্রিসপি চিকেন • বার্গার • কফি • আইসক্রিম':'Waffle • Crispy Chicken • Burger • Coffee • Ice Cream',
+ '📍 করিকান্দি বাজার, তিতাস, কুমিল্লা':'📍 Karikandi Bazar, Titas, Cumilla',
+ 'করিকান্দি বাজার, তিতাস, কুমিল্লা':'Karikandi Bazar, Titas, Cumilla',
+ 'মালিকের সেটআপ বাকি আছে — অর্ডার চালু করতে README-Bangla.md দেখে Apps Script URL বসাতে হবে।':'Owner setup pending — add the Apps Script URL (see README-Bangla.md) to enable orders.',
+ '🟢 দোকান এখন খোলা আছে • সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে':'🟢 Shop is open now • Order between 7 AM – 7 PM',
+ '🔴 দোকান এখন বন্ধ • সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে':'🔴 Shop is closed now • Order between 7 AM – 7 PM',
+ 'দোকান এখন বন্ধ, সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে':'Shop is closed now, you can order between 7 AM – 7 PM',
+ 'টেবিল বুকিং':'Table Booking','আমার অ্যাকাউন্ট':'My Account','আমার অর্ডার':'My Orders','আমার টেবিল বুকিং':'My Table Bookings',
+ 'আপনার নাম':'Your name','মোবাইল নম্বর':'Mobile number','কয়জন আসবেন':'How many people','বুকিং করুন':'Book now',
+ 'নতুন account':'New account','নিজের PIN বানান (কমপক্ষে ৪ সংখ্যা)':'Create your PIN (at least 4 digits)',
+ 'Remember me — এই ফোনে login মনে রাখুন (বারবার login করতে হবে না)':'Remember me — stay logged in on this phone',
+ 'Login করুন':'Login','Account খুলুন':'Create account','রিফ্রেশ':'Refresh',
+ '⚠️ সতর্কতা: PIN-টা ভালো করে মনে রাখুন / লিখে রাখুন। PIN ভুলে গেলে account-এ আর ঢুকতে পারবেন না। পরে এই mobile নম্বর আর PIN দিয়েই নিজের order দেখতে পারবেন।':'⚠️ Warning: Remember / write down your PIN. If you forget it, you cannot enter your account. Later you can see your orders with this mobile number and PIN.',
+ 'অর্ডার করুন':'Order now','কার্টে যোগ করুন':'Add to cart','এখন নেই':'Unavailable','এই ক্যাটাগরিতে কিছু নেই':'Nothing in this category',
+ 'টি আইটেম':'items','অর্ডার নিশ্চিত করুন':'Confirm your order','অর্ডারের ধরন':'Order type',
+ 'টেকঅ্যাওয়ে (পার্সেল)':'Takeaway (parcel)','টেবিলে বসে খাবো':'Dine-in at table','ডেলিভারি':'Delivery',
+ 'টেবিল নং (থাকলে লিখুন)':'Table no. (if any)','Promo code থাকলে লিখুন (ছাড় পেতে)':'Promo code (for discount)',
+ 'ছাড় নিন':'Apply discount','পেমেন্ট কীভাবে করবেন?':'How will you pay?',
+ 'টাকা পরে দিলেই হবে — এখানে শুধু পছন্দটা জানানো হচ্ছে।':'Pay later — this only tells us your preferred method.',
+ 'অর্ডার পাঠান':'Send order','বন্ধ করুন':'Close','উপমোট':'Subtotal','সর্বমোট':'Grand total',
+ '— দামের ভিতরে আছে':'— included in price','Promo ছাড়':'Promo discount','ছাড় (':'Discount (','ভ্যাট (':'VAT (',
+ 'Account খোলা হয়েছে!':'Account created!','Login হয়েছে!':'Logged in!','Logout হয়েছে':'Logged out',
+ 'অর্ডার বাতিল করুন':'Cancel order','বুকিং বাতিল করুন':'Cancel booking','এখনো কোনো order নেই':'No orders yet',
+ 'কোনো বুকিং নেই':'No bookings','বাতিল করবেন?':'Cancel this?','বাতিল হয়েছে':'Cancelled',
+ 'অর্ডার পাঠানো হচ্ছে… একটু অপেক্ষা করুন':'Sending order… please wait','অর্ডার পাঠানো হচ্ছে…':'Sending order…',
+ 'Promo code লিখুন':'Enter promo code','কার্ট খালি — আগে আইটেম select করুন':'Cart is empty — select items first',
+ 'অর্ডার পাঠানো হয়েছে! অর্ডার নং:':'Order placed! Order no.:','টেবিল বুকিং হয়েছে! নং:':'Table booked! No.:',
+ 'পছন্দের পেমেন্ট':'Preferred payment','পেমেন্ট অবস্থা':'Payment status','পেমেন্ট মাধ্যম':'Payment method',
+ 'পেমেন্ট সময়':'Payment time','পরিশোধিত':'Paid','গ্রহণ করা হয়েছে':'Accepted',
+ 'ধন্যবাদ! আবার আসবেন।':'Thank you! Please come again.','তারিখ/সময়:':'Date/time:','পরিমাণ':'Qty','দাম':'Price',
+ 'অর্ডার রসিদ':'Order receipt','পেমেন্ট রসিদ':'Payment receipt','দিয়েছেন':'Paid','লেনদেন নং':'Transaction no.',
+ 'নিচে টানুন refresh করতে':'Pull down to refresh','ছাড়লেই refresh':'Release to refresh','Refresh হচ্ছে…':'Refreshing…',
+ 'যেমন: ৫':'e.g. 5','যেমন: বিকাশ TrxID':'e.g. bKash TrxID','ছোট করে লিখুন':'Write briefly',
+ // panel
+ 'মালিক প্যানেল':'Owner Panel','ক্যাশিয়ার প্যানেল':'Cashier Panel','প্যানেল বাছুন':'Choose a panel',
+ 'কোন প্যানেলে ঢুকবেন?':'Which panel do you want to enter?','গোপন PIN দিন':'Enter secret PIN','ঢুকুন':'Enter',
+ 'বিক্রি (POS)':'Sales (POS)','মেনু সাজানো':'Edit Menu','ভ্যাট ও ছাড়':'VAT & Discount','বের হোন':'Log out',
+ 'চলমান অর্ডার':'Active orders','সম্পন্ন অর্ডার':'Completed orders','কোনো চলমান অর্ডার নেই':'No active orders',
+ 'কোনো সম্পন্ন অর্ডার নেই':'No completed orders','▼ বিস্তারিত':'▼ Details','▲ বন্ধ':'▲ Close',
+ 'আগের দিন':'Previous day','পরের দিন':'Next day','আজকের অর্ডার':'Today\'s orders','আজ':'Today',
+ 'এই তারিখে কোনো অর্ডার নেই':'No orders on this date','অর্ডার আসতেছে…':'Loading orders…',
+ 'নাম:':'Name:','মোবাইল:':'Mobile:','ঠিকানা:':'Address:','অর্ডারের ধরন:':'Order type:','ছাড়:':'Discount:',
+ 'সর্বমোট:':'Grand total:','পছন্দের পেমেন্ট:':'Preferred payment:','পেমেন্ট:':'Payment:','দিয়েছেন:':'Paid:',
+ 'ফেরত:':'Change:','লেনদেন নং:':'Transaction no.:','পেমেন্ট সময়:':'Payment time:','তারিখ:':'Date:','সময়:':'Time:',
+ 'টেন্ডার / পেমেন্ট নিন':'Take payment','অর্ডার রসিদ প্রিন্ট':'Print order receipt','অর্ডার রসিদ 80mm':'Order receipt 80mm',
+ 'পেমেন্ট রসিদ প্রিন্ট':'Print payment receipt','পেমেন্ট রসিদ 80mm':'Payment receipt 80mm',
+ 'অর্ডার নং':'Order no.','কাস্টমার দিয়েছেন (৳)':'Customer paid (৳)','লেনদেন নং / Transaction ID (থাকলে)':'Transaction ID (if any)',
+ 'ফেরত দিতে হবে':'Change to return','আরো বাকি':'Still due','পেমেন্ট সম্পন্ন করুন':'Complete payment',
+ 'দেওয়া টাকা মোটের চেয়ে কম':'Paid amount is less than the total','পেমেন্ট হচ্ছে…':'Processing payment…',
+ 'পেমেন্ট সম্পন্ন হয়েছে — অর্ডার সম্পন্ন তালিকায় গেছে':'Payment complete — order moved to completed list',
+ 'প্রিন্ট (A4)':'Print (A4)','প্রিন্ট (80mm)':'Print (80mm)','সময় (বুকিং)':'Booking time','কয়জন':'People',
+ 'আইটেমে tap করুন':'Tap items','কাস্টমারের নাম (না দিলেও চলবে)':'Customer name (optional)',
+ 'মোবাইল (না দিলেও চলবে)':'Mobile (optional)','ঠিকানা (ডেলিভারি হলে)':'Address (for delivery)','কাউন্টার':'Counter',
+ 'ছাড় (Discount)':'Discount','টাকায় ছাড় (৳)':'Fixed discount (৳)','শতকরা ছাড় (%)':'Percent discount (%)',
+ 'টেন্ডার / পেমেন্ট মাধ্যম':'Payment method','অর্ডার submit করুন (পেমেন্ট পরে)':'Submit order (pay later)',
+ 'টেন্ডার / বিক্রি সম্পন্ন করুন':'Complete sale','অর্ডার submit হচ্ছে…':'Submitting order…',
+ 'অর্ডার submit হয়েছে — পেমেন্ট বাকি':'Order submitted — payment due','বিক্রি হচ্ছে…':'Processing sale…',
+ 'ক্যাশ ইন / ক্যাশ আউট':'Cash In / Cash Out','ক্যাশ ইন':'Cash in','ক্যাশ আউট':'Cash out','নোট (চাইলে)':'Note (optional)',
+ 'হিসাব খোলা আছে':'Shift is open','এখন পর্যন্ত ক্যাশ আদায়':'Cash collected so far','ড্রয়ারে থাকার কথা':'Expected in drawer',
+ 'ক্যাশ আউট — গুনে কত টাকা আছে (৳)':'Cash out — counted amount (৳)',
+ 'ক্যাশ আউট করে হিসাব বন্ধ করুন':'Cash out & close shift',
+ 'প্যানেল থেকে বের হওয়া যাবে ক্যাশ আউট ছাড়াও — কিন্তু দিনের হিসাব বন্ধ করতে ক্যাশ আউট লাগবে।':'You can leave the panel without cashing out — but closing the day\'s accounts needs cash out.',
+ 'শেষ হিসাব বন্ধ:':'Last shift closed:','গণনা':'Counted','থাকার কথা ছিল':'expected','পার্থক্য':'difference',
+ '(মিলে গেছে)':'(matched)','(বেশি)':'(extra)','(কম)':'(short)',
+ 'ক্যাশ ইন — ড্রয়ারে কত টাকা দিয়ে শুরু (৳)':'Cash in — starting drawer amount (৳)',
+ 'ক্যাশ ইন দিয়ে দিন শুরু করুন':'Start day with cash in','ক্যাশ ইন-এর টাকার পরিমাণ দিন':'Enter the cash-in amount',
+ 'ক্যাশ ইন হয়েছে — দিন শুরু':'Cash in done — day started','গুনে পাওয়া টাকার পরিমাণ দিন':'Enter the counted amount',
+ 'ক্যাশ আউট করে হিসাব বন্ধ করবেন?':'Cash out and close the shift?','হিসাব বন্ধ — পার্থক্য':'Shift closed — difference',
+ 'আজকের মোট আদায়':'Today\'s total collection','আজকের বাকি':'Today\'s due','আজকের বাতিল (Cancel) মোট':'Today\'s cancelled total',
+ 'আজকের মোট অর্ডার':'Today\'s total orders','আজকের বাতিল অর্ডার':'Today\'s cancelled orders',
+ 'আজকের আদায় — পেমেন্ট মাধ্যম অনুযায়ী':'Today\'s collection by payment method','তারিখ দিয়ে রিপোর্ট':'Report by date',
+ 'তারিখ থেকে':'From date','তারিখ পর্যন্ত':'To date','PDF রিপোর্ট বের করুন':'Generate PDF report',
+ 'Print আসলে “Save as PDF” বেছে নিলেই PDF হয়ে যাবে।':'When printing, choose “Save as PDF”.',
+ 'সাম্প্রতিক বিক্রির রসিদ':'Recent sale receipts','মোট আদায়':'Total collection','বাতিল (Cancel) মোট':'Cancelled total',
+ 'মোট অর্ডার':'Total orders','বাতিল অর্ডার':'Cancelled orders','কাউন্টার বিক্রি':'Counter sales','হিসাব রিপোর্ট':'Accounts report',
+ 'সারসংক্ষেপ':'Summary','আদায় — পেমেন্ট মাধ্যম অনুযায়ী':'Collection by payment method','খোলা':'Opened','ক্যাশ আদায়':'Cash collected',
+ 'এই সময়ে ক্যাশ ইন/আউট নেই।':'No cash in/out in this period.','এই সময়ে কোনো অর্ডার নেই।':'No orders in this period.',
+ 'এই সময়ে কোনো কাউন্টার বিক্রি নেই।':'No counter sales in this period.','নাম / মোবাইল':'Name / mobile','অবস্থা':'Status',
+ 'তারিখ দুইটাই দিন':'Enter both dates','শুরুর তারিখ শেষের তারিখের পরে হতে পারবে না':'Start date cannot be after end date',
+ 'রিপোর্ট তৈরি হচ্ছে…':'Preparing report…','থেকে':'from','পর্যন্ত':'to',
+ 'আইটেমের নাম *':'Item name *','দাম (৳) *':'Price (৳) *','ক্যাটাগরি':'Category','নতুন ক্যাটাগরি (চাইলে লিখুন)':'New category (optional)',
+ 'খালি রাখলে উপরেরটাই থাকবে':'Leave empty to keep the above','বিবরণ':'Description',
+ 'ছোট করে লিখুন, customer card-এ দেখা যাবে':'Short description, shown on customer card',
+ 'ছবি upload করুন':'Upload photo','ফোন থেকে সরাসরি ছবি বাছুন — নিজে নিজে ছোট করে save হবে।':'Pick a photo from your phone — it will be resized and saved.',
+ 'অথবা আইকন (emoji) / ছবির link':'Or icon (emoji) / image link','খালি রাখলে ক্যাটাগরির ছবি-আইকন দেখা যাবে।':'Leave empty to show the category icon.',
+ 'চালু আছে (customer দেখতে পাবে)':'Available (customers can see it)','ছবি নেওয়া হয়েছে — এখন save করুন':'Photo taken — now save',
+ '➕ নতুন আইটেম যোগ করুন':'➕ Add new item','আইটেম যোগ করুন':'Add item',
+ 'এই মেনু সাজানো শুধু দোকানের মালিকের জন্য — customer এটা দেখতে বা বদলাতে পারবে না।':'Menu editing is only for the shop owner — customers cannot see or change it.',
+ 'আমার মেনু':'My menu','টি আইটেম)':'items)','↑ ↓ দিয়ে ক্রম বদলান। বন্ধ করা আইটেম customer দেখতে পাবে না, কিন্তু এখানে থেকে যাবে।':'Use ↑ ↓ to reorder. Unavailable items stay here but customers cannot order them.',
+ 'Save করুন':'Save','↑ উপরে':'↑ Up','↓ নিচে':'↓ Down','মুছে ফেলুন':'Delete',
+ 'নতুন আইটেম যোগ হয়েছে':'New item added','আইটেম save হয়েছে':'Item saved','আইটেমটা মেনু থেকে মুছে ফেলবেন?':'Delete this item from the menu?',
+ 'আইটেম মুছে ফেলা হয়েছে':'Item deleted','ক্রম বদলানো হয়েছে':'Order changed','নাম আর সঠিক দাম দিন':'Enter a name and valid price',
+ '🧾 ভ্যাট (VAT)':'🧾 VAT','ভ্যাট চালু করুন':'Enable VAT','ভ্যাটের হার':'VAT rate','নিজে লিখবো…':'Custom…',
+ 'হার (%) — নিজে লিখলে এখানে':'Rate (%) — custom value','মেনুর দামে ভ্যাট কীভাবে হবে?':'How does VAT apply to menu prices?',
+ 'দামের উপরে ভ্যাট যোগ হবে (customer বেশি দেবে)':'VAT added on top (customer pays more)',
+ 'দামের ভিতরেই ভ্যাট আছে (মোট একই, রসিদে ভ্যাট আলাদা দেখাবে)':'VAT included in price (same total, shown separately on receipt)',
+ 'ভ্যাট বন্ধ থাকলে bill/রসিদে ভ্যাটের লাইন আসবে না, মোট আগের মতোই থাকবে।':'If VAT is off, no VAT line appears on bills/receipts.',
+ '🏷️ ছাড় (Discount)':'🏷️ Discount','Customer ছাড় চালু করুন':'Enable customer discount','ছাড়ের ধরন':'Discount type',
+ 'সবার জন্য (checkout-এ নিজে নিজে)':'For everyone (auto at checkout)','Promo code দিলে ছাড়':'Discount with promo code',
+ 'ছাড় হিসাব':'Discount calculation','শতকরা (%)':'Percent (%)','টাকায় (৳)':'Fixed (৳)','ছাড়ের পরিমাণ':'Discount amount',
+ 'Promo code (promo ধরন হলে)':'Promo code (if promo type)','যেমন: TITAS10':'e.g. TITAS10',
+ 'ছাড় বন্ধ থাকলে customer ছাড়ের কিছুই দেখতে পাবে না। POS counter-এ আপনি সবসময় নিজে % বা টাকায় ছাড় দিতে পারবেন।':'If discount is off, customers see nothing about it. At the POS counter you can always give % or fixed discount yourself.',
+ 'Setting Save করুন':'Save settings','উদাহরণ ৳১০০০ bill:':'Example ৳1000 bill:','ভ্যাট ও ছাড়ের setting save হয়েছে':'VAT & discount settings saved',
+ 'অপেক্ষা করুন…':'Please wait…','সমস্যা হয়েছে':'Something went wrong','ভুল PIN':'Wrong PIN',
+ 'সেটআপ বাকি: API_URL বসানো হয়নি':'Setup pending: API_URL not set','আইটেম':'Items','পেমেন্ট':'Payment',
+ 'টেবিল নং:':'Table no.:','টেবিল নং':'Table no.','মোট (৳)':'Total (৳)','ছাড় (৳)':'Discount (৳)','ভ্যাট (৳)':'VAT (৳)',
+ 'অর্ডার':'order','মেনু':'menu','বুকিং':'booking','হিসাব':'accounts',' জন':' people',
+ 'ভ্যাট হার (%)':'VAT rate (%)','দিয়েছেন (৳)':'Paid (৳)','ফেরত (৳)':'Change (৳)','অর্ডারের ধরন':'Order type'
+};
+const EN_KEYS = Object.keys(EN_MAP).sort((a,b)=>b.length-a.length);
+const origText = new WeakMap(), origPh = new WeakMap();
+let translating=false, langObserver=null, langTimer=null;
+function translateStr(t){
+  const trim=t.trim();
+  if(EN_EXACT[trim]) return t.replace(trim,EN_EXACT[trim]);
+  let out=t;
+  for(const k of EN_KEYS){ if(out.indexOf(k)>=0) out=out.split(k).join(EN_MAP[k]); }
+  return out;
+}
+function applyTranslation(){
+  if(LANG!=='en' || translating) return;
+  translating=true;
+  try{
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    const nodes=[]; let n;
+    while((n=walker.nextNode())) nodes.push(n);
+    for(const node of nodes){
+      const p=node.parentElement; if(!p) continue;
+      if(p.tagName==='SCRIPT'||p.tagName==='STYLE') continue;
+      if(p.closest('[data-no-i18n]')||p.closest('.nm')||p.closest('.ds')||p.closest('.posgrid')) continue;
+      if(!/[\u0980-\u09FF]/.test(node.nodeValue)) continue;
+      if(!origText.has(node)) origText.set(node,node.nodeValue);
+      const tr=translateStr(origText.get(node));
+      if(tr!==node.nodeValue) node.nodeValue=tr;
+    }
+    document.querySelectorAll('[placeholder]').forEach(el=>{
+      if(el.closest('[data-no-i18n]')) return;
+      if(!origPh.has(el)) origPh.set(el,el.getAttribute('placeholder'));
+      const o=origPh.get(el);
+      if(o && /[\u0980-\u09FF]/.test(o)) el.setAttribute('placeholder',translateStr(o));
+    });
+  }catch(e){}
+  translating=false;
+}
+function restoreBangla(){
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let n; const nodes=[];
+  while((n=walker.nextNode())) nodes.push(n);
+  for(const node of nodes) if(origText.has(node)) node.nodeValue=origText.get(node);
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+    if(origPh.has(el)) el.setAttribute('placeholder',origPh.get(el));
+  });
+}
+function setLang(l){
+  LANG = l==='en' ? 'en' : 'bn';
+  try{ localStorage.setItem('tw_lang',LANG); }catch(e){}
+  document.body.dataset.lang=LANG;
+  document.documentElement.lang=LANG;
+  $('#langBn').className='btn small'+(LANG==='bn'?'':' ghost');
+  $('#langEn').className='btn small'+(LANG==='en'?'':' ghost');
+  if(LANG==='en'){
+    applyTranslation();
+    if(!langObserver){
+      langObserver=new MutationObserver(()=>{
+        if(LANG!=='en'||translating) return;
+        clearTimeout(langTimer); langTimer=setTimeout(applyTranslation,40);
+      });
+      langObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
+    }
+  } else restoreBangla();
+}
+function initLang(){ setLang(LANG); }
+
+// ---------- main menu (☰ drawer) ----------
+function openDrawer(){ $('#drawerWrap').classList.add('on'); $('#drawerWrap').setAttribute('aria-hidden','false'); }
+function closeDrawer(){ $('#drawerWrap').classList.remove('on'); $('#drawerWrap').setAttribute('aria-hidden','true'); }
+$('#mainMenuBtn').onclick=openDrawer;
+$('#drawerClose').onclick=closeDrawer;
+$('#drawerBg').onclick=closeDrawer;
+document.querySelectorAll('[data-dlink]').forEach(b=>b.onclick=()=>{
+  closeDrawer();
+  const v=b.dataset.dlink;
+  showView(v);
+  if(v==='account' && typeof customer!=='undefined' && customer) loadMyOrders();
+});
+$('#langBn').onclick=()=>setLang('bn');
+$('#langEn').onclick=()=>setLang('en');
 
 // falling leaves
 (function(){ const box=$('#leaves'); for(let i=0;i<8;i++){ const l=document.createElement('div'); l.className='leaf';
@@ -738,7 +1055,7 @@ function renderCartbar(){
 }
 function showView(v){
   if((v==='menu'||v==='booking') && !(typeof customer!=='undefined' && customer)) v='account';
-  ['menu','booking','account','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
+  ['menu','booking','account','about','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
   updateTheme(v);
   $('#navMenu').className='btn'+(v==='menu'?'':' ghost');
   $('#navBooking').className='btn'+(v==='booking'?'':' ghost');
@@ -1031,7 +1348,9 @@ async function loadAdmin(){
       ['orders','bookings','pos','hisab','menuedit','settings'].forEach(t=>
         $('#tab-'+t).style.display=t==='orders'?'block':'none');
     }
+    delete dateOrdersCache[orderDate];
     renderOrders(); renderBookings(); renderPOS(); renderHisab();
+    if(orderDate!==dhakaToday() || (admin.orders||[]).length>=60) fetchDateOrders(orderDate);
     if(panelRole !== 'cashier'){ renderMenuEdit(); renderSettings(); }
     renderMenu(); renderCartbar();
   }catch(err){ toast(err.message); }
@@ -1063,7 +1382,14 @@ function orderReceiptData(r,kind){
     txnId:String(r['লেনদেন নং']||'').replace(/^'/,'')};
 }
 function renderOrders(){
-  const all=(admin.orders||[]).map((r,i)=>({r,i}));
+  const today=dhakaToday();
+  let source;
+  if(dateOrdersCache[orderDate]) source=dateOrdersCache[orderDate];
+  else if(orderDate===today) source=(admin.orders||[]).filter(r=>String(r['সময়']||'').slice(0,10)===today);
+  else source=[];
+  ordersShown=source;
+  const loading = orderDate!==today && !dateOrdersCache[orderDate];
+  const all=source.map((r,i)=>({r,i}));
   const active=all.filter(x=>!isCompletedOrder(x.r));
   const done=all.filter(x=>isCompletedOrder(x.r));
   const list=ordersView==='done'?done:active;
@@ -1102,11 +1428,23 @@ function renderOrders(){
     '</div></div></div>';
   };
   $('#tab-orders').innerHTML=
+    '<div class="glass datebar">'+
+    '<button class="btn small ghost" type="button" id="orderDatePrev">◀ আগের দিন</button>'+
+    '<input type="date" id="orderDateInput" value="'+orderDate+'" max="'+today+'">'+
+    '<button class="btn small ghost" type="button" id="orderDateNext"'+(orderDate>=today?' disabled':'')+'>পরের দিন ▶</button>'+
+    (orderDate!==today?'<button class="btn small" type="button" id="orderDateToday">আজ</button>':'')+
+    '<span class="dlabel2">'+(orderDate===today?'আজকের অর্ডার':'অর্ডার')+' ('+source.length+')</span></div>'+
     '<div class="tabs" style="margin-top:0">'+
     '<button class="btn small'+(ordersView==='active'?'':' ghost')+'" data-orders-view="active">চলমান অর্ডার ('+active.length+')</button>'+
     '<button class="btn small'+(ordersView==='done'?'':' ghost')+'" data-orders-view="done">সম্পন্ন অর্ডার ('+done.length+')</button></div>'+
-    (list.map(card).join('') ||
-      (ordersView==='done'?'<p>কোনো সম্পন্ন অর্ডার নেই</p>':'<p>কোনো চলমান অর্ডার নেই</p>'));
+    (loading?'<p>অর্ডার আসতেছে…</p>':
+      (list.map(card).join('') ||
+        (source.length===0?'<p>এই তারিখে কোনো অর্ডার নেই</p>':
+          (ordersView==='done'?'<p>কোনো সম্পন্ন অর্ডার নেই</p>':'<p>কোনো চলমান অর্ডার নেই</p>'))));
+  $('#orderDatePrev').onclick=()=>setOrderDate(shiftDateStr(orderDate,-1));
+  $('#orderDateNext').onclick=()=>{ if(orderDate<today) setOrderDate(shiftDateStr(orderDate,1)); };
+  const todayBtn=$('#orderDateToday'); if(todayBtn) todayBtn.onclick=()=>setOrderDate(dhakaToday());
+  $('#orderDateInput').onchange=e=>setOrderDate(e.target.value);
   document.querySelectorAll('[data-orders-view]').forEach(b=>b.onclick=()=>{ordersView=b.dataset.ordersView;renderOrders();});
   document.querySelectorAll('[data-order-toggle]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.orderToggle;
@@ -1114,11 +1452,11 @@ function renderOrders(){
     renderOrders();
   });
   bindStatus();
-  document.querySelectorAll('[data-print-order]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(admin.orders[b.dataset.printOrder],'order'),false));
-  document.querySelectorAll('[data-print-order80]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(admin.orders[b.dataset.printOrder80],'order'),true));
-  document.querySelectorAll('[data-print-pay]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(admin.orders[b.dataset.printPay],'payment'),false));
-  document.querySelectorAll('[data-print-pay80]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(admin.orders[b.dataset.printPay80],'payment'),true));
-  document.querySelectorAll('[data-tender]').forEach(b=>b.onclick=()=>openTender(admin.orders[b.dataset.tender]));
+  document.querySelectorAll('[data-print-order]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(ordersShown[b.dataset.printOrder],'order'),false));
+  document.querySelectorAll('[data-print-order80]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(ordersShown[b.dataset.printOrder80],'order'),true));
+  document.querySelectorAll('[data-print-pay]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(ordersShown[b.dataset.printPay],'payment'),false));
+  document.querySelectorAll('[data-print-pay80]').forEach(b=>b.onclick=()=>printReceipt(orderReceiptData(ordersShown[b.dataset.printPay80],'payment'),true));
+  document.querySelectorAll('[data-tender]').forEach(b=>b.onclick=()=>openTender(ordersShown[b.dataset.tender]));
 }
 // ---------- tender / payment ----------
 function tenderMethod(){ const r=document.querySelector('input[name="tenderMethod"]:checked'); return r?r.value:'ক্যাশ'; }
@@ -1743,7 +2081,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('touchend',ptrEnd,{passive:true});
 document.addEventListener('touchcancel',ptrEnd,{passive:true});
 
-loadMenu(); checkHash();
+initLang(); loadMenu(); checkHash();
 </script>
 </body>
 </html>
