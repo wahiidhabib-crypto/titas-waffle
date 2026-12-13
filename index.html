@@ -163,11 +163,31 @@ border-top-color:#4a148c;flex:none}
 .shopstatus{text-align:center;font-weight:700}
 .shopstatus.open{background:rgba(20,120,70,.35);border-color:rgba(80,255,170,.55)}
 .shopstatus.closed{background:rgba(140,25,25,.40);border-color:rgba(255,110,110,.6)}
+
+/* corner motion graphics (শুধু customer page) */
+#cornerMotion{position:fixed;right:10px;top:74px;width:118px;height:118px;border-radius:50%;z-index:15;
+pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(circle at 35% 30%,rgba(255,213,128,.35),rgba(74,20,140,.55) 65%,rgba(46,10,78,.75));
+border:2px solid rgba(255,213,128,.75);box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 0 24px rgba(255,213,128,.25);
+backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#cornerMotion .cmItem{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+gap:2px;padding:12px;text-align:center;opacity:0;transform:translateY(-115%)}
+#cornerMotion .cmItem.in{opacity:1;transform:translateY(0);transition:transform .45s cubic-bezier(.2,.9,.3,1.15),opacity .35s}
+#cornerMotion .cmItem.out{opacity:0;transform:translateY(115%);transition:transform .45s ease-in,opacity .35s}
+#cornerMotion .cmIco{font-size:34px;line-height:1.1}
+#cornerMotion .cmIco img{width:44px;height:44px;object-fit:cover;border-radius:50%}
+#cornerMotion .cmNm{font-size:11.5px;font-weight:700;line-height:1.25;max-height:2.5em;overflow:hidden}
+#cornerMotion .cmPr{font-size:13px;font-weight:800;color:#ffd580}
+@media(max-width:480px){#cornerMotion{width:96px;height:96px;top:68px;right:8px}
+#cornerMotion .cmIco{font-size:27px}#cornerMotion .cmIco img{width:36px;height:36px}
+#cornerMotion .cmNm{font-size:10.5px}#cornerMotion .cmPr{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#cornerMotion{display:none}}
 </style>
 </head>
 <body>
 <div id="ptr"><span class="spin" id="ptrSpin"></span><span id="ptrText">নিচে টানুন refresh করতে</span></div>
 <div id="leaves"></div>
+<div id="cornerMotion" aria-hidden="true"></div>
 <header>
   <img id="logoTop" alt="তিতাস Waffle & Crispy লোগো">
   <div><div class="t">তিতাস Waffle &amp; Crispy</div><div class="s">স্টুডেন্ট ক্যাফে • করিকান্দি বাজার, তিতাস, কুমিল্লা</div></div>
@@ -470,6 +490,41 @@ function isCompletedOrder(r){
  l.style.left=Math.random()*100+'vw'; l.style.animationDuration=(9+Math.random()*10)+'s';
  l.style.animationDelay=(-Math.random()*14)+'s'; l.style.transform='scale('+(0.6+Math.random())+')'; box.appendChild(l);} })();
 
+
+// theme: customer page-এ পাতা ঝরা + corner motion; মালিক/ক্যাশিয়ার panel-এ দুইটাই বন্ধ
+let cornerOn=true, cornerIdx=0, cornerTimer=null;
+const CAT_EMOJI={'ওয়াফল':'🧇','ক্রিসপি':'🍗','বার্গার':'🍔','পানীয়':'🥤','আইসক্রিম':'🍦'};
+function updateTheme(v){
+  const panel = v==='owner';
+  cornerOn = !panel;
+  $('#leaves').style.display = panel ? 'none' : '';
+  $('#cornerMotion').style.display = panel ? 'none' : '';
+  if(panel){ clearTimeout(cornerTimer); cornerTimer=null; }
+  else if(!cornerTimer) cornerStep();
+}
+function cornerStep(){
+  cornerTimer=null;
+  if(!cornerOn) return;
+  const box=$('#cornerMotion');
+  const items=(typeof menu!=='undefined'?menu:[]).filter(m=>m.available!==false);
+  if(!items.length){ cornerTimer=setTimeout(cornerStep,1200); return; }
+  const m=items[cornerIdx%items.length]; cornerIdx++;
+  const ic=String(m.icon||'').trim();
+  const ico=(/^https?:\/\//i.test(ic)||/^data:image\//i.test(ic))
+    ? '<img src="'+esc(ic)+'" alt="" onerror="this.parentNode.textContent=\''+(CAT_EMOJI[m.category]||'🍽️')+'\'">'
+    : esc(ic||CAT_EMOJI[m.category]||'🍽️');
+  const el=document.createElement('div'); el.className='cmItem';
+  el.innerHTML='<div class="cmIco">'+ico+'</div><div class="cmNm">'+esc(m.name)+'</div><div class="cmPr">৳'+esc(m.price)+'</div>';
+  box.appendChild(el);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
+  cornerTimer=setTimeout(()=>{            // ~১ সেকেন্ড থাকার পর নিচ দিয়ে চলে যাবে
+    el.classList.remove('in'); el.classList.add('out');
+    setTimeout(()=>el.remove(),500);
+    cornerStep();                          // পরের item উপর থেকে আসবে
+  },1450);                                 // আসা .45s + থাকা ~১s
+}
+cornerStep();
+
 async function api(payload){
   if(!configured()) throw new Error('সেটআপ বাকি: API_URL বসানো হয়নি');
   const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)});
@@ -535,6 +590,7 @@ function renderCartbar(){
 function showView(v){
   if((v==='menu'||v==='booking') && !(typeof customer!=='undefined' && customer)) v='account';
   ['menu','booking','account','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
+  updateTheme(v);
   $('#navMenu').className='btn'+(v==='menu'?'':' ghost');
   $('#navBooking').className='btn'+(v==='booking'?'':' ghost');
   $('#navAccount').className='btn'+(v==='account'?'':' ghost');
