@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--purple:#2e0a4e;--purple2:#4a148c;--gold:#c98a1b;--glass:rgba(255,255,255,.14);--glass2:rgba(255,255,255,.92)}
@@ -182,6 +183,166 @@ gap:2px;padding:12px;text-align:center;opacity:0;transform:translateY(-115%)}
 #cornerMotion .cmIco{font-size:27px}#cornerMotion .cmIco img{width:36px;height:36px}
 #cornerMotion .cmNm{font-size:10.5px}#cornerMotion .cmPr{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#cornerMotion{display:none}}
+
+/* ===== LUXURY customer theme (মালিক/ক্যাশিয়ার panel-এ প্রযোজ্য নয়) ===== */
+:root{--gold1:#f9e79f;--gold2:#e8c766;--gold3:#c9962e;--gold4:#9a6b14;
+--goldgrad:linear-gradient(135deg,#f9e79f 0%,#e8c766 35%,#c9962e 70%,#a87b1f 100%);
+--cream:#fff6e0}
+body:not(.panel){
+background:
+radial-gradient(900px 520px at 85% -8%,rgba(232,199,102,.20) 0,transparent 55%),
+radial-gradient(1000px 620px at 80% -10%,#7b1fa2 0,transparent 60%),
+radial-gradient(800px 520px at -12% 32%,rgba(106,27,154,.85) 0,transparent 55%),
+radial-gradient(700px 500px at 50% 115%,rgba(201,150,46,.14) 0,transparent 60%),
+linear-gradient(165deg,#150329,#2e0a4e 45%,#3d0f63 78%,#240740)}
+body:not(.panel)::selection{background:rgba(232,199,102,.55);color:#2e0a4e}
+
+/* header */
+body:not(.panel) header{background:linear-gradient(180deg,rgba(32,6,58,.82),rgba(46,10,78,.62));
+border-bottom:1px solid rgba(232,199,102,.45);box-shadow:0 6px 24px rgba(0,0,0,.35),inset 0 -1px 0 rgba(249,231,159,.35)}
+body:not(.panel) header img{border-radius:50%;padding:2px;border:2px solid var(--gold2);
+background:radial-gradient(circle at 35% 30%,#4a148c,#240740);
+box-shadow:0 0 0 3px rgba(232,199,102,.18),0 0 16px rgba(232,199,102,.45)}
+body:not(.panel) header .t{font-family:"Noto Serif Bengali","Hind Siliguri",serif;font-size:19px;
+background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+body:not(.panel) header .s{color:rgba(255,246,224,.85);letter-spacing:.02em}
+
+/* hero */
+body:not(.panel) .hero{padding:26px 10px 14px}
+body:not(.panel) .hero img{border-radius:50%;padding:8px;border:3px solid var(--gold2);
+background:radial-gradient(circle at 35% 28%,rgba(123,31,162,.65),rgba(36,7,64,.9) 72%);
+box-shadow:0 0 0 6px rgba(232,199,102,.14),0 0 44px rgba(232,199,102,.40),0 22px 44px rgba(0,0,0,.5);
+animation:heroFloat 5s ease-in-out infinite}
+@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+body:not(.panel) .hero h1{font-family:"Noto Serif Bengali","Hind Siliguri",serif;font-weight:800;letter-spacing:.01em;
+background:linear-gradient(100deg,#fff3cf 0%,#f9e79f 30%,#e8c766 55%,#c9962e 80%,#f9e79f 100%);
+-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 2px 10px rgba(201,150,46,.35))}
+body:not(.panel) .hero h1::after{content:"◆";display:block;font-size:11px;color:var(--gold2);margin:8px auto 2px;
+text-shadow:0 0 12px rgba(232,199,102,.8)}
+body:not(.panel) .hero p{color:rgba(255,246,224,.92)}
+body:not(.panel) .hero p:first-of-type{letter-spacing:.06em;font-weight:600;color:var(--gold1)}
+
+/* glass + headings */
+body:not(.panel) .glass{background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.045) 55%,rgba(232,199,102,.07));
+border:1px solid rgba(232,199,102,.38);
+box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,246,224,.28)}
+body:not(.panel) h2,body:not(.panel) h3{font-family:"Noto Serif Bengali","Hind Siliguri",serif;
+background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* buttons */
+body:not(.panel) .btn{position:relative;overflow:hidden;color:#3a2400;border:1px solid var(--gold4);
+background:var(--goldgrad);
+box-shadow:0 6px 20px rgba(201,150,46,.38),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 4px rgba(122,82,10,.35);
+transition:transform .15s ease,box-shadow .2s ease}
+body:not(.panel) .btn::after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;
+background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);
+transform:skewX(-20deg);transition:left .5s ease;pointer-events:none}
+body:not(.panel) .btn:hover::after,body:not(.panel) .btn:active::after{left:130%}
+body:not(.panel) .btn:active{transform:scale(.96);box-shadow:0 3px 12px rgba(201,150,46,.45)}
+body:not(.panel) .btn.ghost{background:rgba(255,255,255,.07);color:var(--cream);
+border:1px solid rgba(232,199,102,.55);box-shadow:inset 0 1px 0 rgba(255,246,224,.18)}
+body:not(.panel) .btn.ghost:active{background:rgba(232,199,102,.18)}
+body:not(.panel) .btn:disabled{opacity:.45;box-shadow:none}
+
+/* category chips */
+body:not(.panel) .cats{padding:16px 2px 8px;gap:9px}
+body:not(.panel) .cats .btn{flex:none;letter-spacing:.02em}
+
+/* shop open/closed banner */
+body:not(.panel) .shopstatus{border-radius:999px;padding:11px 18px;letter-spacing:.02em;
+border:1px solid rgba(232,199,102,.55);box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,246,224,.25)}
+body:not(.panel) .shopstatus.open{background:linear-gradient(135deg,rgba(20,110,64,.55),rgba(20,80,50,.35));color:#eafff2}
+body:not(.panel) .shopstatus.closed{background:linear-gradient(135deg,rgba(140,25,25,.55),rgba(90,15,35,.4));color:#fff0f0}
+
+/* menu cards */
+body:not(.panel) .card{border-radius:22px;transition:transform .22s ease,box-shadow .25s ease,border-color .25s ease}
+@media(hover:hover){body:not(.panel) .card:hover{transform:translateY(-4px) scale(1.012);
+border-color:rgba(249,231,159,.85);
+box-shadow:0 20px 44px rgba(0,0,0,.45),0 0 26px rgba(232,199,102,.28),inset 0 1px 0 rgba(255,246,224,.35)}}
+body:not(.panel) .card:active{transform:scale(.985)}
+body:not(.panel) .card .ph{height:118px;position:relative}
+body:not(.panel) .card .ph::after{content:"";position:absolute;inset:0;pointer-events:none;
+background:linear-gradient(180deg,rgba(255,246,224,.14),transparent 38%,transparent 62%,rgba(21,3,41,.55));
+box-shadow:inset 0 -1px 0 rgba(232,199,102,.5)}
+body:not(.panel) .card .ph .emo{font-size:56px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
+body:not(.panel) .card .ph svg{filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+body:not(.panel) .card .bd{padding:12px 13px 13px;gap:7px}
+body:not(.panel) .card .nm{font-size:16px;color:var(--cream)}
+body:not(.panel) .card .ds{color:rgba(255,246,224,.78)}
+body:not(.panel) .card .row{flex-wrap:wrap}
+body:not(.panel) .card .pr{font-size:15.5px;color:var(--gold1);padding:4px 11px;border-radius:999px;
+background:rgba(201,150,46,.16);border:1px solid rgba(232,199,102,.65);
+box-shadow:inset 0 1px 0 rgba(255,246,224,.25)}
+body:not(.panel) .qty button{background:var(--goldgrad);color:#3a2400;border:1px solid var(--gold4);
+box-shadow:0 4px 14px rgba(201,150,46,.4),inset 0 1px 0 rgba(255,255,255,.7);transition:transform .12s}
+body:not(.panel) .qty button:active{transform:scale(.9)}
+body:not(.panel) .qty b{color:var(--gold1);font-size:17px;min-width:18px;text-align:center}
+body:not(.panel) .card .soldout{background:rgba(21,3,41,.85);border-color:rgba(232,199,102,.7);color:var(--gold1)}
+
+/* cart bar + bottom nav */
+body:not(.panel) #cartbar{background:var(--goldgrad);color:#3a2400;border:1px solid var(--gold4);border-radius:18px;
+box-shadow:0 14px 36px rgba(201,150,46,.45),inset 0 1px 0 rgba(255,255,255,.8)}
+body:not(.panel) #cartbar .btn{background:linear-gradient(135deg,#4a148c,#2e0a4e);color:var(--cream);
+border-color:rgba(249,231,159,.6);box-shadow:0 6px 18px rgba(46,10,78,.5)}
+body:not(.panel) nav{background:linear-gradient(180deg,rgba(32,6,58,.78),rgba(21,3,41,.92));
+border-top:1px solid rgba(232,199,102,.5);box-shadow:0 -8px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(249,231,159,.3)}
+body:not(.panel) nav .btn{padding:12px 10px;font-size:15.5px}
+
+/* forms / account / booking */
+body:not(.panel) form.glass{border-radius:22px;padding:20px}
+body:not(.panel) label{color:var(--gold1)}
+body:not(.panel) input,body:not(.panel) select,body:not(.panel) textarea{
+background:rgba(21,3,41,.45);border:1px solid rgba(232,199,102,.45);color:#fff;color-scheme:dark;
+box-shadow:inset 0 2px 8px rgba(0,0,0,.35);transition:border-color .2s,box-shadow .2s}
+body:not(.panel) input::placeholder,body:not(.panel) textarea::placeholder{color:rgba(255,246,224,.45)}
+body:not(.panel) input:focus,body:not(.panel) select:focus,body:not(.panel) textarea:focus{outline:none;
+border-color:var(--gold2);box-shadow:0 0 0 3px rgba(232,199,102,.28),inset 0 2px 8px rgba(0,0,0,.35)}
+body:not(.panel) input[type=checkbox],body:not(.panel) input[type=radio]{accent-color:var(--gold3);box-shadow:none}
+body:not(.panel) .hint{color:rgba(255,246,224,.78)}
+body:not(.panel) .rec{border-radius:20px}
+body:not(.panel) .badge{background:rgba(201,150,46,.18);border-color:rgba(232,199,102,.7);color:var(--gold1)}
+body:not(.panel) .line{border-bottom:1px dashed rgba(232,199,102,.35)}
+
+/* checkout modal */
+body:not(.panel) #checkoutModal{background:rgba(10,0,25,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body:not(.panel) #checkoutModal .sheet{position:relative;border-radius:28px 28px 0 0;padding:26px 20px 22px;
+background:linear-gradient(170deg,#45127a,#2e0a4e 55%,#240740);
+border:1px solid rgba(232,199,102,.55);border-bottom:none;
+box-shadow:0 -18px 50px rgba(0,0,0,.55),0 0 34px rgba(201,150,46,.22)}
+body:not(.panel) #checkoutModal .sheet::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);
+width:52px;height:5px;border-radius:999px;background:var(--goldgrad);box-shadow:0 0 10px rgba(232,199,102,.6)}
+body:not(.panel) .paymethods label{background:rgba(255,255,255,.06);border:1px solid rgba(232,199,102,.45);
+color:var(--cream);transition:background .18s,border-color .18s,transform .12s}
+body:not(.panel) .paymethods label:active{transform:scale(.97)}
+body:not(.panel) .paymethods label:has(input:checked){background:var(--goldgrad);color:#3a2400;
+border-color:var(--gold4);box-shadow:0 6px 18px rgba(201,150,46,.4),inset 0 1px 0 rgba(255,255,255,.75)}
+
+/* corner motion + leaves + toast + ptr, luxury মিলিয়ে */
+body:not(.panel) #cornerMotion{border:2px solid var(--gold2);
+background:radial-gradient(circle at 35% 28%,rgba(249,231,159,.42),rgba(74,20,140,.6) 62%,rgba(36,7,64,.85));
+box-shadow:0 0 0 5px rgba(232,199,102,.14),0 14px 34px rgba(0,0,0,.45),0 0 28px rgba(232,199,102,.35),inset 0 0 26px rgba(249,231,159,.3)}
+body:not(.panel) #cornerMotion .cmNm{color:var(--cream)}
+body:not(.panel) #cornerMotion .cmPr{color:#3a2400;background:var(--goldgrad);padding:1px 10px;border-radius:999px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+body:not(.panel) .leaf{box-shadow:0 0 8px rgba(232,199,102,.35)}
+body:not(.panel) .toast{background:linear-gradient(135deg,#3d0f63,#240740);color:var(--cream);
+border:1px solid rgba(232,199,102,.65);box-shadow:0 14px 36px rgba(0,0,0,.5),0 0 22px rgba(201,150,46,.3)}
+body:not(.panel) #ptr{background:linear-gradient(135deg,#3d0f63,#240740);color:var(--cream);
+border:1px solid rgba(232,199,102,.6)}
+body:not(.panel) #ptr .spin{border-color:rgba(232,199,102,.3);border-top-color:var(--gold2)}
+
+/* footer */
+body:not(.panel) #shopFooter{color:rgba(255,246,224,.85)}
+body:not(.panel) #shopFooter b{font-family:"Noto Serif Bengali","Hind Siliguri",serif;font-size:17px;
+background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+body:not(.panel) #shopFooter::before{content:"";display:block;width:min(220px,60%);height:1px;margin:0 auto 14px;
+background:linear-gradient(90deg,transparent,var(--gold2),transparent)}
+
+@media(prefers-reduced-motion:reduce){
+body:not(.panel) .hero img{animation:none}
+body:not(.panel) .btn::after{display:none}
+body:not(.panel) .card{transition:none}}
 </style>
 </head>
 <body>
@@ -496,6 +657,7 @@ let cornerOn=true, cornerIdx=0, cornerTimer=null;
 const CAT_EMOJI={'ওয়াফল':'🧇','ক্রিসপি':'🍗','বার্গার':'🍔','পানীয়':'🥤','আইসক্রিম':'🍦'};
 function updateTheme(v){
   const panel = v==='owner';
+  document.body.classList.toggle('panel', panel);
   cornerOn = !panel;
   $('#leaves').style.display = panel ? 'none' : '';
   $('#cornerMotion').style.display = panel ? 'none' : '';
