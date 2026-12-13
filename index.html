@@ -20,6 +20,15 @@ html{scroll-behavior:smooth}
 body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;color:#fff;min-height:100vh;
 background:radial-gradient(1000px 600px at 80% -10%,#7b1fa2 0,transparent 60%),radial-gradient(800px 500px at -10% 30%,#6a1b9a 0,transparent 55%),linear-gradient(160deg,#1a0533,#2e0a4e 45%,#3d0f63)}
 #leaves{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+/* background video + কুয়াশা glass blur (শুধু customer page) */
+#bgVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;
+filter:blur(3px) brightness(.72) saturate(1.15);transform:scale(1.06)}
+#bgFog{position:fixed;inset:0;z-index:0;pointer-events:none;
+background:radial-gradient(900px 520px at 85% -8%,rgba(232,199,102,.16) 0,transparent 55%),
+linear-gradient(180deg,rgba(26,5,51,.62) 0%,rgba(46,10,78,.48) 38%,rgba(46,10,78,.55) 68%,rgba(21,3,41,.78) 100%);
+backdrop-filter:blur(5px) saturate(1.1);-webkit-backdrop-filter:blur(5px) saturate(1.1)}
+body.panel #bgVideo,body.panel #bgFog{display:none}
+@media(prefers-reduced-motion:reduce){#bgVideo{filter:blur(3px) brightness(.72) saturate(1.15)}}
 .leaf{position:absolute;top:-40px;width:16px;height:22px;background:linear-gradient(135deg,rgba(255,213,128,.85),rgba(201,138,27,.55));border-radius:0 70% 0 70%;animation:fall linear infinite;opacity:.75}
 @keyframes fall{to{transform:translateY(110vh) translateX(60px) rotate(340deg)}}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 14px;
@@ -346,6 +355,8 @@ body:not(.panel) .card{transition:none}}
 </style>
 </head>
 <body>
+<video id="bgVideo" muted loop playsinline preload="none" poster="waffle-bg-poster.jpg" data-src="waffle-bg.mp4" aria-hidden="true" tabindex="-1"></video>
+<div id="bgFog" aria-hidden="true"></div>
 <div id="ptr"><span class="spin" id="ptrSpin"></span><span id="ptrText">নিচে টানুন refresh করতে</span></div>
 <div id="leaves"></div>
 <div id="cornerMotion" aria-hidden="true"></div>
@@ -655,12 +666,33 @@ function isCompletedOrder(r){
 // theme: customer page-এ পাতা ঝরা + corner motion; মালিক/ক্যাশিয়ার panel-এ দুইটাই বন্ধ
 let cornerOn=true, cornerIdx=0, cornerTimer=null;
 const CAT_EMOJI={'ওয়াফল':'🧇','ক্রিসপি':'🍗','বার্গার':'🍔','পানীয়':'🥤','আইসক্রিম':'🍦'};
+// background video: sound ছাড়া, শুধু customer page; data-saver / slow net / reduced-motion হইলে static poster
+const bgVideoEl=$('#bgVideo');
+const bgVideoAllowed=(()=>{ try{
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const c=navigator.connection||{};
+  if(c.saveData) return false;
+  if(c.effectiveType && /^(slow-)?2g$/.test(c.effectiveType)) return false;
+}catch(e){} return true; })();
+let bgPanel=false;
+function bgVideoPlay(){ if(!bgVideoAllowed||bgPanel||document.hidden) return;
+  const pr=bgVideoEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+(function initBgVideo(){
+  if(!bgVideoAllowed) return;               // poster-ই static background থাকবে
+  bgVideoEl.preload='auto';
+  bgVideoEl.src=bgVideoEl.dataset.src;      // waffle-bg.mp4 (index.html-এর পাশে)
+  bgVideoEl.load(); bgVideoPlay();
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) bgVideoEl.pause(); else bgVideoPlay(); });
+})();
 function updateTheme(v){
   const panel = v==='owner';
+  bgPanel = panel;
   document.body.classList.toggle('panel', panel);
   cornerOn = !panel;
   $('#leaves').style.display = panel ? 'none' : '';
   $('#cornerMotion').style.display = panel ? 'none' : '';
+  if(panel) bgVideoEl.pause(); else bgVideoPlay();
   if(panel){ clearTimeout(cornerTimer); cornerTimer=null; }
   else if(!cornerTimer) cornerStep();
 }
