@@ -69,6 +69,9 @@ font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
 background:rgba(26,5,51,.94);border-top:1px solid rgba(255,255,255,.2)}
 nav button{flex:1}
+/* মালিক/ক্যাশিয়ার panel-এ নিচের customer button নেই — ওগুলা main menu (☰)-তেই আছে; customer page-এ আগের মতোই দেখাবে */
+body.panel #bottomNav,body.panel #cartbar{display:none!important}
+body.panel main{padding-bottom:24px}
 section.view{display:none}section.view.on{display:block}
 form.glass{padding:18px;margin-top:14px;display:flex;flex-direction:column;gap:12px}
 label{font-size:14px;font-weight:600}
@@ -524,7 +527,7 @@ body:not([data-lang="en"]) .l-en{display:none}
 
 <div id="cartbar"><span id="cartInfo"></span><button class="btn small" id="checkoutOpen">অর্ডার করুন</button></div>
 
-<nav>
+<nav id="bottomNav">
   <button class="btn" id="navMenu">মেনু</button>
   <button class="btn ghost" id="navBooking">টেবিল বুকিং</button>
   <button class="btn ghost" id="navAccount">আমার অ্যাকাউন্ট</button>
