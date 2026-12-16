@@ -465,7 +465,7 @@ body:not([data-lang="en"]) .l-en{display:none}
         <p><b>তিতাস Waffle &amp; Crispy</b> — তিতাসের ছাত্র-ছাত্রী আর সবার জন্য ছোট্ট একটা স্টুডেন্ট ক্যাফে। গরম গরম ওয়াফল, মুচমুচে ক্রিসপি চিকেন আর ঠান্ডা মিল্কশেক — কম দামে, ভালো স্বাদে, বন্ধুদের আড্ডার জন্য সেরা জায়গা।</p>
         <div class="aitems"><span>🧇 ওয়াফল</span><span>🍗 ক্রিসপি চিকেন</span><span>🍔 বার্গার</span><span>🥤 মিল্কশেক</span><span>☕ কফি</span><span>🍦 আইসক্রিম</span></div>
         <p>📍 <b>ঠিকানা:</b> করিকান্দি বাজার, তিতাস, কুমিল্লা<br>
-        🕖 <b>খোলা:</b> প্রতিদিন সকাল ৭টা – সন্ধ্যা ৭টা<br>
+        🕖 <b>খোলা:</b> প্রতিদিন <span class="shopHoursBn">সকাল ৭টা – সন্ধ্যা ৭টা</span><br>
         🛵 ডেলিভারি, টেকঅ্যাওয়ে (পার্সেল) আর টেবিলে বসে খাওয়া — তিনটাই আছে। টেবিল বুকিংও করা যায় এই app থেকেই।</p>
         <p>আপনাদের ভালোবাসাই আমাদের শক্তি। ধন্যবাদ! ❤️</p>
       </div>
@@ -474,7 +474,7 @@ body:not([data-lang="en"]) .l-en{display:none}
         <p><b>Titas Waffle &amp; Crispy</b> is a small student cafe in Titas for students and everyone. Hot waffles, crunchy crispy chicken and cold milkshakes — great taste at a student-friendly price, perfect for hanging out with friends.</p>
         <div class="aitems"><span>🧇 Waffle</span><span>🍗 Crispy Chicken</span><span>🍔 Burger</span><span>🥤 Milkshake</span><span>☕ Coffee</span><span>🍦 Ice Cream</span></div>
         <p>📍 <b>Address:</b> Karikandi Bazar, Titas, Cumilla<br>
-        🕖 <b>Open:</b> Every day, 7 AM – 7 PM<br>
+        🕖 <b>Open:</b> Every day, <span class="shopHoursEn">7 AM – 7 PM</span><br>
         🛵 Delivery, takeaway and dine-in — all available. You can also book a table from this app.</p>
         <p>Your love is our strength. Thank you! ❤️</p>
       </div>
@@ -547,10 +547,12 @@ body:not([data-lang="en"]) .l-en{display:none}
     </div>
     <div class="dlabel" style="margin-top:14px">🎵 <span class="l-bn">অর্ডারের রিংটোন</span><span class="l-en">Order ringtone</span></div>
     <div id="ringOptions"></div>
+    <div class="dlabel" style="margin-top:14px">🕖 <span class="l-bn">দোকানের সময়</span><span class="l-en">Shop hours</span></div>
+    <p class="hint"><span class="l-bn">প্রতিদিন <span class="shopHoursBn">সকাল ৭টা – সন্ধ্যা ৭টা</span>। সময় বদলাতে মালিক প্যানেলের Settings থেকে করুন (PIN লাগবে)।</span><span class="l-en">Daily <span class="shopHoursEn">7 AM – 7 PM</span>. To change, use Settings in the owner panel (PIN required).</span></p>
     <p class="hint"><span class="l-bn">নতুন অর্ডার আসলে রিং বাজতেই থাকবে — অর্ডার রিসিভ করলেই বন্ধ হবে। (মালিক/ক্যাশিয়ার প্যানেল খোলা থাকতে হবে)</span><span class="l-en">A new order rings until you receive it. (Keep the owner/cashier panel open)</span></p>
     <div class="dinfo">
-      <span class="l-bn">📍 করিকান্দি বাজার, তিতাস, কুমিল্লা<br>🕖 প্রতিদিন সকাল ৭টা – সন্ধ্যা ৭টা</span>
-      <span class="l-en">📍 Karikandi Bazar, Titas, Cumilla<br>🕖 Open daily, 7 AM – 7 PM</span>
+      <span class="l-bn">📍 করিকান্দি বাজার, তিতাস, কুমিল্লা<br>🕖 প্রতিদিন <span class="shopHoursBn">সকাল ৭টা – সন্ধ্যা ৭টা</span></span>
+      <span class="l-en">📍 Karikandi Bazar, Titas, Cumilla<br>🕖 Open daily, <span class="shopHoursEn">7 AM – 7 PM</span></span>
     </div>
   </div>
 </div>
@@ -666,7 +668,8 @@ let menu = DEMO_MENU.slice(), cart = {}, activeCat = 'সব', ownerPin = sessio
 let panelRole = sessionStorage.getItem('tw_role') === 'cashier' ? 'cashier' : 'owner';
 let admin = null, posCart = {}, lastReceipt = null;
 let settings = {vatEnabled:false,vatRate:0,vatIncluded:false,discountEnabled:false,
-  discountMode:'overall',discountType:'percent',discountValue:0};
+  discountMode:'overall',discountType:'percent',discountValue:0,
+  shopOpenTime:'07:00',shopCloseTime:'19:00'};
 let appliedPromo = '', promoDiscount = null;
 let posDiscType = 'fixed', posDiscVal = 0;
 let tenderOrder = null, posMethod = 'ক্যাশ', posTxn = '';
@@ -1050,6 +1053,7 @@ function setLang(l){
   LANG = l==='en' ? 'en' : 'bn';
   try{ localStorage.setItem('tw_lang',LANG); }catch(e){}
   document.body.dataset.lang=LANG;
+  if(typeof renderShopStatus==='function') renderShopStatus();
   document.documentElement.lang=LANG;
   $('#langBn').className='btn small'+(LANG==='bn'?'':' ghost');
   $('#langEn').className='btn small'+(LANG==='en'?'':' ghost');
@@ -1348,7 +1352,7 @@ function renderCheckout(){
 }
 $('#checkoutOpen').onclick=()=>{
   if(orderSubmitting) return toast('অর্ডার পাঠানো হচ্ছে… একটু অপেক্ষা করুন');
-  if(!shopIsOpen()){ renderShopStatus(); return toast(SHOP_CLOSED_MSG); }
+  if(!shopIsOpen()){ renderShopStatus(); return toast(shopClosedMsg()); }
   appliedPromo=''; promoDiscount=null;
   if($('#promoInput')) $('#promoInput').value='';
   if($('#promoMsg')) $('#promoMsg').textContent='';
@@ -1378,7 +1382,7 @@ $('#orderForm').onsubmit=async e=>{
   e.preventDefault();
   if(orderSubmitting) return; // একবার tap-এই order; বারবার tap-এ আর হবে না
   if(!cartItems(cart).length) return toast('কার্ট খালি — আগে আইটেম select করুন');
-  if(!shopIsOpen()){ renderShopStatus(); return toast(SHOP_CLOSED_MSG); }
+  if(!shopIsOpen()){ renderShopStatus(); return toast(shopClosedMsg()); }
   orderSubmitting=true;
   const submitBtn=$('#orderSubmitBtn');
   submitBtn.disabled=true; submitBtn.textContent='অর্ডার পাঠানো হচ্ছে…';
@@ -1406,7 +1410,7 @@ $('#orderForm').onsubmit=async e=>{
 };
 $('#bookingForm').onsubmit=async e=>{
   e.preventDefault();
-  if(!shopIsOpen()){ renderShopStatus(); return toast(SHOP_CLOSED_MSG); }
+  if(!shopIsOpen()){ renderShopStatus(); return toast(shopClosedMsg()); }
   const f=new FormData(e.target);
   try{
     const d=await api({action:'booking',name:f.get('name'),mobile:f.get('mobile'),date:f.get('date'),
@@ -2080,6 +2084,11 @@ function renderSettings(){
   const st=settings;
   const rateOpts=[0,5,7.5,10,15].map(r=>'<option value="'+r+'"'+(Number(st.vatRate)===r?' selected':'')+'>'+r+'%</option>').join('');
   $('#tab-settings').innerHTML=
+    '<div class="glass menuform"><h2 style="margin:0">🕖 দোকান খোলা-বন্ধের সময়</h2>'+
+    '<div class="grid2"><div><label>খোলার সময়</label><input id="setShopOpen" type="time" value="'+esc(st.shopOpenTime||'07:00')+'"></div>'+
+    '<div><label>বন্ধের সময়</label><input id="setShopClose" type="time" value="'+esc(st.shopCloseTime||'19:00')+'"></div></div>'+
+    '<div class="hint">Bangladesh সময় অনুযায়ী। Customer শুধু এই সময়ে order/booking করতে পারবে। বন্ধের সময় খোলার আগের হইলে রাত পার হইয়া খোলা থাকবে (যেমন ১০:০০ – ০২:০০)।</div>'+
+    '<button class="btn" id="saveShopHoursBtn">সময় Save করুন</button></div>'+
     '<div class="glass menuform"><h2 style="margin:0">🧾 ভ্যাট (VAT)</h2>'+
     '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="setVatOn" '+(st.vatEnabled?'checked':'')+' style="width:auto"> ভ্যাট চালু করুন</label>'+
     '<div class="grid2"><div><label>ভ্যাটের হার</label><select id="setVatRateSel">'+rateOpts+'<option value="custom">নিজে লিখবো…</option></select></div>'+
@@ -2111,7 +2120,9 @@ function renderSettings(){
     discountMode:$('#setDiscMode').value,
     discountType:$('#setDiscType').value,
     discountValue:Number($('#setDiscVal').value)||0,
-    promoCode:$('#setPromo').value.trim()
+    promoCode:$('#setPromo').value.trim(),
+    shopOpenTime:$('#setShopOpen').value||'07:00',
+    shopCloseTime:$('#setShopClose').value||'19:00'
   });
   const preview=()=>{
     const v=read(), keep={...settings};
@@ -2130,29 +2141,52 @@ function renderSettings(){
   document.querySelectorAll('input[name="vatMode"]').forEach(r=>r.onchange=preview);
   preview();
 
-  $('#saveSettingsBtn').onclick=async()=>{
+  const saveAll=async(msg)=>{
+    const v=read();
+    if(v.shopOpenTime===v.shopCloseTime){ toast('খোলা আর বন্ধের সময় একই হইতে পারবে না — আলাদা সময় দিন'); return; }
     try{
-      const d=await api({action:'saveSettings',pin:ownerPin,role:panelRole,settings:read()});
+      const d=await api({action:'saveSettings',pin:ownerPin,role:panelRole,settings:v});
       settings={...settings,...d.settings};
       if(settings.discountEnabled && settings.discountMode==='overall'){
         posDiscType=settings.discountType; posDiscVal=settings.discountValue;
       }
-      toast('ভ্যাট ও ছাড়ের setting save হয়েছে');
+      captureShopTime(settings);
+      toast(msg);
       renderPOS(); renderCartbar(); renderSettings();
     }catch(err){ toast(err.message); }
   };
+  $('#saveSettingsBtn').onclick=()=>saveAll('ভ্যাট ও ছাড়ের setting save হয়েছে');
+  $('#saveShopHoursBtn').onclick=()=>saveAll('দোকানের সময় save হয়েছে');
 }
 
-// ---------- দোকানের সময়: সকাল ৭টা – সন্ধ্যা ৭টা (Bangladesh time, Asia/Dhaka) ----------
+// ---------- দোকানের সময়: মালিক Settings থেকে বদলাতে পারেন (default সকাল ৭টা – সন্ধ্যা ৭টা, Asia/Dhaka) ----------
 // customer শুধু এই সময়ে order/booking করতে পারবে; মালিক/ক্যাশিয়ার panel ও POS-এ বাধা নেই।
 // আসল check backend-এও আছে (server-এর Dhaka সময়), তাই ফোনের ঘড়ি বদলাইয়া ফাঁকি দেওয়া যাবে না।
-const SHOP_OPEN_MIN=7*60, SHOP_CLOSE_MIN=19*60;
-const SHOP_CLOSED_MSG='দোকান এখন বন্ধ, সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে';
+// বন্ধের সময় খোলার আগের হইলে রাত পার হইয়া খোলা ধরা হয়।
+function parseTimeMin(v,fb){ const m=String(v||'').match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return fb; const h=+m[1],mi=+m[2]; return (h>23||mi>59)?fb:h*60+mi; }
+function shopOpenMin(){ return parseTimeMin(settings.shopOpenTime,7*60); }
+function shopCloseMin(){ return parseTimeMin(settings.shopCloseTime,19*60); }
+const BN_DIGITS='০১২৩৪৫৬৭৮৯';
+const bnNum=n=>String(n).replace(/\d/g,d=>BN_DIGITS[d]);
+function fmtTimeBn(min){
+  const h24=Math.floor(min/60), mi=min%60, h12=h24%12===0?12:h24%12;
+  const period=h24<4?'রাত':h24<6?'ভোর':h24<12?'সকাল':h24<16?'দুপুর':h24<18?'বিকাল':h24<20?'সন্ধ্যা':'রাত';
+  return period+' '+bnNum(h12)+(mi?':'+bnNum(String(mi).padStart(2,'0')):'')+'টা';
+}
+function fmtTimeEn(min){
+  const h24=Math.floor(min/60), mi=min%60, h12=h24%12===0?12:h24%12;
+  return h12+(mi?':'+String(mi).padStart(2,'0'):'')+' '+(h24<12?'AM':'PM');
+}
+function shopHoursBn(){ return fmtTimeBn(shopOpenMin())+' – '+fmtTimeBn(shopCloseMin()); }
+function shopHoursEn(){ return fmtTimeEn(shopOpenMin())+' – '+fmtTimeEn(shopCloseMin()); }
+function shopClosedMsg(){ return 'দোকান এখন বন্ধ, '+shopHoursBn()+' order করা যাবে'; }
 let serverDhakaMin=null, serverDhakaAt=0;
 function captureShopTime(s){
   if(s && typeof s.dhakaMinutes==='number'){
-    serverDhakaMin=s.dhakaMinutes; serverDhakaAt=Date.now(); renderShopStatus();
+    serverDhakaMin=s.dhakaMinutes; serverDhakaAt=Date.now();
   }
+  renderShopStatus();
 }
 function dhakaMinutesNow(){
   // server থেকে পাওয়া Dhaka সময় + তারপর যতক্ষণ গেছে — ফোনের ঘড়ি যাই হোক, ঠিক থাকে
@@ -2164,15 +2198,21 @@ function dhakaMinutesNow(){
     return h*60+m;
   }catch(e){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
 }
-function shopIsOpen(){ const m=dhakaMinutesNow(); return m>=SHOP_OPEN_MIN && m<SHOP_CLOSE_MIN; }
+function shopIsOpen(){ const m=dhakaMinutesNow(), o=shopOpenMin(), c=shopCloseMin();
+  if(o===c) return false;
+  return c>o ? (m>=o && m<c) : (m>=o || m<c); }
 function renderShopStatus(){
-  const open=shopIsOpen();
+  const open=shopIsOpen(), en=document.body.dataset.lang==='en';
   document.querySelectorAll('.shopStatus').forEach(el=>{
     el.className='glass notice shopstatus shopStatus '+(open?'open':'closed');
-    el.textContent=open
-      ? '🟢 দোকান এখন খোলা আছে • সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে'
-      : '🔴 দোকান এখন বন্ধ • সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে';
+    el.textContent=en
+      ? (open?'🟢 Shop is open now • Order between '+shopHoursEn()
+             :'🔴 Shop is closed now • Order between '+shopHoursEn())
+      : (open?'🟢 দোকান এখন খোলা আছে • '+shopHoursBn()+' order করা যাবে'
+             :'🔴 দোকান এখন বন্ধ • '+shopHoursBn()+' order করা যাবে');
   });
+  document.querySelectorAll('.shopHoursBn').forEach(el=>el.textContent=shopHoursBn());
+  document.querySelectorAll('.shopHoursEn').forEach(el=>el.textContent=shopHoursEn());
 }
 renderShopStatus();
 setInterval(renderShopStatus,30000);

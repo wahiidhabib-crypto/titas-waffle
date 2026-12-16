@@ -108,17 +108,40 @@ function now_() {
 function today_() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
 }
-// দোকানের সময়: সকাল ৭টা – সন্ধ্যা ৭টা (Bangladesh time)। customer order/booking শুধু এই সময়ে;
-// মালিক/ক্যাশিয়ার POS ও panel-এ এই বাধা নেই। Server-এর সময় দিয়ে check, ফোনের ঘড়ি বদলাইয়া ফাঁকি যাবে না।
-var SHOP_OPEN_HOUR = 7, SHOP_CLOSE_HOUR = 19;
-var SHOP_CLOSED_MSG = 'দোকান এখন বন্ধ, সকাল ৭টা – সন্ধ্যা ৭টা order করা যাবে';
+// দোকানের সময়: মালিক Settings থেকে বদলাতে পারেন (Settings sheet-এ shopOpenTime/shopCloseTime,
+// "HH:mm" 24-hour, Bangladesh time)। সেট না থাকলে default সকাল ৭টা – সন্ধ্যা ৭টা।
+// customer order/booking শুধু এই সময়ে; মালিক/ক্যাশিয়ার POS ও panel-এ এই বাধা নেই।
+// Server-এর সময় দিয়ে check, ফোনের ঘড়ি বদলাইয়া ফাঁকি যাবে না।
+// বন্ধের সময় খোলার সময়ের আগে হইলে রাত পার হইয়া খোলা ধরা হয় (যেমন ১০:০০ – ০২:০০)।
+function parseTimeMin_(v, fallback) {
+  var m = String(v || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallback;
+  var h = Number(m[1]), mi = Number(m[2]);
+  if (h > 23 || mi > 59) return fallback;
+  return h * 60 + mi;
+}
+function fmtTime_(min) {
+  var h = Math.floor(min / 60), mi = min % 60;
+  return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
+}
+function shopTimes_() {
+  var st = getSettings_();
+  return { openMin: parseTimeMin_(st.shopOpenTime, 7 * 60),
+           closeMin: parseTimeMin_(st.shopCloseTime, 19 * 60) };
+}
+function shopClosedMsg_() {
+  var t = shopTimes_();
+  return 'দোকান এখন বন্ধ, ' + fmtTime_(t.openMin) + ' – ' + fmtTime_(t.closeMin) + ' order করা যাবে';
+}
 function dhakaMinutes_() {
   var p = Utilities.formatDate(new Date(), TZ, 'HH:mm').split(':');
   return Number(p[0]) * 60 + Number(p[1]);
 }
 function shopIsOpen_() {
-  var m = dhakaMinutes_();
-  return m >= SHOP_OPEN_HOUR * 60 && m < SHOP_CLOSE_HOUR * 60;
+  var t = shopTimes_(), m = dhakaMinutes_();
+  if (t.openMin === t.closeMin) return false; // save-এর সময় আটকানো হয়, তবু নিরাপদ default
+  if (t.closeMin > t.openMin) return m >= t.openMin && m < t.closeMin;
+  return m >= t.openMin || m < t.closeMin; // রাত পার হইয়া খোলা
 }
 function newId_(prefix) {
   return prefix + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') +
@@ -322,7 +345,8 @@ function cleanMethod_(method) {
 var DEFAULT_SETTINGS = {
   vatEnabled: false, vatRate: 0, vatIncluded: false,
   discountEnabled: false, discountMode: 'overall',
-  discountType: 'percent', discountValue: 0, promoCode: ''
+  discountType: 'percent', discountValue: 0, promoCode: '',
+  shopOpenTime: '07:00', shopCloseTime: '19:00'
 };
 
 function getSettings_() {
@@ -347,7 +371,10 @@ function publicSettings_() {
     discountEnabled: s.discountEnabled, discountMode: s.discountMode,
     discountType: s.discountType,
     discountValue: s.discountMode === 'overall' ? s.discountValue : 0,
-    shopOpen: shopIsOpen_(), shopOpenHour: SHOP_OPEN_HOUR, shopCloseHour: SHOP_CLOSE_HOUR,
+    shopOpen: shopIsOpen_(),
+    shopOpenTime: fmtTime_(shopTimes_().openMin), shopCloseTime: fmtTime_(shopTimes_().closeMin),
+    shopOpenHour: Math.floor(shopTimes_().openMin / 60),
+    shopCloseHour: Math.floor(shopTimes_().closeMin / 60),
     dhakaMinutes: dhakaMinutes_()
   };
 }
@@ -362,11 +389,21 @@ function saveSettings_(body) {
   var code = String(body.promoCode || '').trim().slice(0, 30);
   if (body.discountEnabled && mode === 'promo' && !code)
     return { error: 'Promo code লিখুন' };
+  // দোকানের সময়: body-তে না থাকলে আগেরটাই থাকবে (পুরনো client VAT save করলে সময় মুছবে না)
+  var cur = getSettings_();
+  var openMin = parseTimeMin_(body.shopOpenTime, parseTimeMin_(cur.shopOpenTime, 7 * 60));
+  var closeMin = parseTimeMin_(body.shopCloseTime, parseTimeMin_(cur.shopCloseTime, 19 * 60));
+  if ((body.shopOpenTime !== undefined && !/^\d{1,2}:\d{2}$/.test(String(body.shopOpenTime))) ||
+      (body.shopCloseTime !== undefined && !/^\d{1,2}:\d{2}$/.test(String(body.shopCloseTime))))
+    return { error: 'দোকানের সময় ঠিকমতো দিন (ঘণ্টা:মিনিট)' };
+  if (openMin === closeMin)
+    return { error: 'খোলা আর বন্ধের সময় একই হইতে পারবে না — আলাদা সময় দিন' };
   var vals = {
     vatEnabled: !!body.vatEnabled, vatRate: rate, vatIncluded: !!body.vatIncluded,
     discountEnabled: !!body.discountEnabled, discountMode: mode,
     discountType: body.discountType === 'fixed' ? 'fixed' : 'percent',
-    discountValue: dval, promoCode: code
+    discountValue: dval, promoCode: code,
+    shopOpenTime: fmtTime_(openMin), shopCloseTime: fmtTime_(closeMin)
   };
   var sh = sheet_('Settings');
   var rows = sh.getDataRange().getValues();
@@ -469,7 +506,7 @@ function doPost(e) {
 
     // ---- Customer: order ----
     if (action === 'order') {
-      if (!shopIsOpen_()) return json_({ ok: false, error: SHOP_CLOSED_MSG });
+      if (!shopIsOpen_()) return json_({ ok: false, error: shopClosedMsg_() });
       var orderType = String(body.orderType || 'ডেলিভারি').trim();
       if (['ডেলিভারি', 'টেকঅ্যাওয়ে (পার্সেল)', 'টেবিলে বসে খাবো'].indexOf(orderType) === -1)
         return json_({ ok: false, error: 'অর্ডারের ধরন ঠিক নয়' });
@@ -504,7 +541,7 @@ function doPost(e) {
 
     // ---- Customer: table booking ----
     if (action === 'booking') {
-      if (!shopIsOpen_()) return json_({ ok: false, error: SHOP_CLOSED_MSG });
+      if (!shopIsOpen_()) return json_({ ok: false, error: shopClosedMsg_() });
       if (!body.name || !body.mobile || !body.date || !body.time || !body.people)
         return json_({ ok: false, error: 'সব তথ্য দিন' });
       var bid = newId_('BKG');
