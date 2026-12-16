@@ -106,6 +106,10 @@ padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
 .posgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:700px){.posgrid{grid-template-columns:repeat(4,1fr)}}
 .posgrid button{padding:14px 8px;border-radius:14px;text-align:center}
+#custNoticeBanner{position:fixed;top:70px;left:12px;right:12px;z-index:98;display:none;cursor:pointer;
+background:linear-gradient(135deg,#3d0f63,#240740);color:#fff8e6;border:1px solid rgba(232,199,102,.8);
+border-radius:16px;padding:14px 16px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center}
+#custNoticeBanner.on{display:block}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99;background:#fff;color:#2e0a4e;
 font-weight:700;padding:12px 20px;border-radius:999px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:92vw;text-align:center}
 #printArea{display:none}
@@ -541,15 +545,11 @@ body:not([data-lang="en"]) .l-en{display:none}
       <button class="btn small" type="button" id="langBn">বাংলা</button>
       <button class="btn small ghost" type="button" id="langEn">English</button>
     </div>
-    <div class="setrow">
-      <span>🔔 <span class="l-bn">অর্ডার নোটিফিকেশন ভাইব্রেশন</span><span class="l-en">Order notification vibration</span></span>
-      <button class="btn small" type="button" id="vibrateToggle">চালু</button>
-    </div>
-    <div class="dlabel" style="margin-top:14px">🎵 <span class="l-bn">অর্ডারের রিংটোন</span><span class="l-en">Order ringtone</span></div>
-    <div id="ringOptions"></div>
+    <div class="dlabel" style="margin-top:14px">🔔 <span class="l-bn">অর্ডারের নোটিস</span><span class="l-en">Order notices</span></div>
+    <button class="btn small" type="button" id="custNoticeToggle">চালু / On</button>
+    <p class="hint"><span class="l-bn">Login করা থাকলে অর্ডারের অবস্থা বদলালে একটা নোটিস আসবে (একটানা রিং বাজবে না)। ফোনের notification পেতে চালু করার সময় অনুমতি দিন।</span><span class="l-en">When logged in, you get one notice when your order status changes (no continuous ringing). Allow notifications when turning this on to get phone notifications.</span></p>
     <div class="dlabel" style="margin-top:14px">🕖 <span class="l-bn">দোকানের সময়</span><span class="l-en">Shop hours</span></div>
     <p class="hint"><span class="l-bn">প্রতিদিন <span class="shopHoursBn">সকাল ৭টা – সন্ধ্যা ৭টা</span>। সময় বদলাতে মালিক প্যানেলের Settings থেকে করুন (PIN লাগবে)।</span><span class="l-en">Daily <span class="shopHoursEn">7 AM – 7 PM</span>. To change, use Settings in the owner panel (PIN required).</span></p>
-    <p class="hint"><span class="l-bn">নতুন অর্ডার আসলে রিং বাজতেই থাকবে — অর্ডার রিসিভ করলেই বন্ধ হবে। (মালিক/ক্যাশিয়ার প্যানেল খোলা থাকতে হবে)</span><span class="l-en">A new order rings until you receive it. (Keep the owner/cashier panel open)</span></p>
     <div class="dinfo">
       <span class="l-bn">📍 করিকান্দি বাজার, তিতাস, কুমিল্লা<br>🕖 প্রতিদিন <span class="shopHoursBn">সকাল ৭টা – সন্ধ্যা ৭টা</span></span>
       <span class="l-en">📍 Karikandi Bazar, Titas, Cumilla<br>🕖 Open daily, <span class="shopHoursEn">7 AM – 7 PM</span></span>
@@ -633,6 +633,7 @@ body:not([data-lang="en"]) .l-en{display:none}
 </div></div>
 
 <div class="toast" id="toast"></div>
+<div id="custNoticeBanner" role="status"></div>
 <div id="printArea"></div>
 
 <script>
@@ -739,7 +740,7 @@ document.addEventListener('click',e=>{
   if(b && !b.disabled) playClick();
 },true);
 
-// ---------- অর্ডার নোটিফিকেশন: রিং + ভাইব্রেশন (Settings ☰ মেনুতে; localStorage-এ থাকে) ----------
+// ---------- অর্ডার নোটিফিকেশন: রিং + ভাইব্রেশন (শুধু মালিক প্যানেলের Settings-এ, PIN login-এর পর; localStorage-এ থাকে) ----------
 const RINGTONES={
   classic:{bn:'ক্লাসিক রিং',en:'Classic ring',notes:[[880,0,.18],[880,.25,.18],[1174,.5,.3]],cycle:1200},
   bell:{bn:'ঘণ্টা',en:'Bell',notes:[[1568,0,.5],[1568,.6,.5]],cycle:1500},
@@ -822,7 +823,9 @@ function startOrderPolling(){
 function renderNotifySettings(){
   const vt=document.querySelector('#vibrateToggle');
   if(vt){ vt.textContent=notifyCfg.vibrate?'চালু / On':'বন্ধ / Off';
-    vt.className='btn small'+(notifyCfg.vibrate?'':' ghost'); }
+    vt.className='btn small'+(notifyCfg.vibrate?'':' ghost');
+    vt.onclick=()=>{ notifyCfg.vibrate=!notifyCfg.vibrate; saveNotifyCfg();
+      renderNotifySettings(); if(notifyCfg.vibrate && navigator.vibrate) navigator.vibrate(200); }; }
   const box=document.querySelector('#ringOptions'); if(!box) return;
   box.innerHTML=Object.keys(RINGTONES).map(id=>{
     const r=RINGTONES[id];
@@ -1084,9 +1087,6 @@ document.querySelectorAll('[data-dlink]').forEach(b=>b.onclick=()=>{
 });
 $('#langBn').onclick=()=>setLang('bn');
 $('#langEn').onclick=()=>setLang('en');
-$('#vibrateToggle').onclick=()=>{ notifyCfg.vibrate=!notifyCfg.vibrate; saveNotifyCfg();
-  renderNotifySettings(); if(notifyCfg.vibrate && navigator.vibrate) navigator.vibrate(200); };
-renderNotifySettings();
 $('#ringReceiveBtn').onclick=async()=>{
   const ids=[...ringingIds]; if(!ids.length) return;
   const btn=$('#ringReceiveBtn'); btn.disabled=true;
@@ -1297,15 +1297,15 @@ $('#registerForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
   try{ const d=await api({action:'registerCustomer',name:f.get('name'),mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(true);
-    toast('Account খোলা হয়েছে!'); renderAccount(); afterLoginGo();
+    toast('Account খোলা হয়েছে!'); renderAccount(); knownOrderStatus=null; pollCustOrders(); afterLoginGo();
   }catch(err){ toast(err.message); } };
 $('#loginForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
   try{ const d=await api({action:'loginCustomer',mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(!!f.get('remember'));
-    toast('Login হয়েছে!'); renderAccount(); afterLoginGo();
+    toast('Login হয়েছে!'); renderAccount(); knownOrderStatus=null; pollCustOrders(); afterLoginGo();
   }catch(err){ toast(err.message); } };
-$('#customerLogout').onclick=()=>{ customer=null; localStorage.removeItem('tw_customer');
+$('#customerLogout').onclick=()=>{ customer=null; knownOrderStatus=null; localStorage.removeItem('tw_customer');
   renderAccount(); toast('Logout হয়েছে'); };
 $('#myOrdersRefresh').onclick=()=>loadMyOrders();
 async function loadMyOrders(){
@@ -1313,6 +1313,7 @@ async function loadMyOrders(){
   $('#myOrdersList').innerHTML='<p>Loading…</p>';
   try{
     const d=await api({action:'myOrders',mobile:customer.mobile,pin:customer.pin});
+    noteOrderStatuses(d.orders||[],true);
     customer.name=d.name||customer.name;
     $('#myOrdersList').innerHTML=(d.orders||[]).map(o=>
       '<div class="glass" style="margin-bottom:10px"><div class="line"><b>'+esc(o.id)+'</b><b>'+esc(o.status)+'</b></div>'+
@@ -1340,7 +1341,92 @@ async function cancelMine(action,id,label){
     toast(label+' বাতিল হয়েছে'); loadMyOrders();
   }catch(err){ toast(err.message); }
 }
+// ---------- customer অর্ডার নোটিস: অবস্থা বদলালে একবার নোটিস (একটানা রিং নয়) ----------
+let custNoticeOn=true;
+try{ custNoticeOn=localStorage.getItem('tw_cust_notice')!=='0'; }catch(e){}
+let knownOrderStatus=null; // null = এখনো প্রথম check হয়নি; {orderId: status}
+let custPollTimer=null, custPollBusy=false, custNoticeBannerTimer=null;
+const ACTIVE_ORDER_STATUSES=['নতুন','গ্রহণ করা হয়েছে'];
+function statusEn(st){ return {'নতুন':'New','গ্রহণ করা হয়েছে':'Accepted','সম্পন্ন':'Completed','বাতিল':'Cancelled'}[st]||st; }
+function renderCustNoticeToggle(){
+  const b=$('#custNoticeToggle'); if(!b) return;
+  b.textContent=custNoticeOn?'চালু / On':'বন্ধ / Off';
+  b.className='btn small'+(custNoticeOn?'':' ghost');
+}
+function showCustNotice(orderId,status){
+  const bn='🔔 অর্ডার নং '+orderId+' — অবস্থা: '+status;
+  const en='🔔 Order no. '+orderId+' — status: '+statusEn(status);
+  const msg=(typeof LANG!=='undefined'&&LANG==='en')?en:bn;
+  const banner=$('#custNoticeBanner');
+  if(banner){ banner.textContent=msg; banner.classList.add('on');
+    clearTimeout(custNoticeBannerTimer);
+    custNoticeBannerTimer=setTimeout(()=>banner.classList.remove('on'),9000); }
+  toast(msg);
+  playRingOnce('soft'); // একবার ছোট শব্দ, loop নয়
+  if(navigator.vibrate) navigator.vibrate(200);
+  try{
+    if('Notification' in window && Notification.permission==='granted'){
+      const n=new Notification('তিতাস Waffle & Crispy',{body:msg,tag:'tw-order-'+orderId});
+      n.onclick=()=>{ window.focus(); showView('account'); if(customer) loadMyOrders(); n.close(); };
+    }
+  }catch(e){}
+}
+// orders তালিকা দেখে অবস্থা মনে রাখে; notify=true হলে বদলানো অবস্থায় একবার নোটিস
+function noteOrderStatuses(orders,notify){
+  const first=knownOrderStatus===null;
+  if(first) knownOrderStatus={};
+  (orders||[]).forEach(o=>{
+    const id=String(o.id), st=String(o.status||'');
+    const prev=knownOrderStatus[id];
+    if(!first && notify && custNoticeOn && prev!==undefined && prev!==st) showCustNotice(id,st);
+    else if(!first && notify && custNoticeOn && prev===undefined && st && st!=='নতুন') showCustNotice(id,st);
+    knownOrderStatus[id]=st;
+  });
+}
+function hasActiveKnownOrder(){
+  return knownOrderStatus!==null && Object.values(knownOrderStatus).some(st=>ACTIVE_ORDER_STATUSES.includes(st));
+}
+async function pollCustOrders(){
+  if(custPollBusy||!customer||!custNoticeOn) return;
+  if(document.hidden) return; // page সামনে এলেই visibilitychange-এ আবার check হবে
+  if(knownOrderStatus!==null && !hasActiveKnownOrder()) return; // চলমান অর্ডার না থাকলে অযথা request নয়
+  custPollBusy=true;
+  try{
+    const d=await api({action:'myOrders',mobile:customer.mobile,pin:customer.pin});
+    noteOrderStatuses(d.orders||[],true);
+  }catch(e){ /* পরের poll-এ আবার চেষ্টা */ }
+  custPollBusy=false;
+}
+function startCustNoticePolling(){
+  renderCustNoticeToggle();
+  if(custPollTimer) return;
+  custPollTimer=setInterval(pollCustOrders,30000);
+  pollCustOrders();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pollCustOrders(); });
+const custNoticeBannerEl=$('#custNoticeBanner');
+if(custNoticeBannerEl) custNoticeBannerEl.onclick=()=>{
+  custNoticeBannerEl.classList.remove('on');
+  showView('account'); if(customer) loadMyOrders();
+};
+const custNoticeToggleEl=$('#custNoticeToggle');
+if(custNoticeToggleEl) custNoticeToggleEl.onclick=async()=>{
+  custNoticeOn=!custNoticeOn;
+  try{ localStorage.setItem('tw_cust_notice',custNoticeOn?'1':'0'); }catch(e){}
+  renderCustNoticeToggle();
+  if(custNoticeOn){
+    if('Notification' in window && Notification.permission==='default'){
+      try{ await Notification.requestPermission(); }catch(e){}
+    }
+    if('Notification' in window && Notification.permission==='denied')
+      toast('ফোনের notification অনুমতি বন্ধ আছে — app খোলা থাকলে ভিতরে নোটিস আসবে');
+    else toast('অর্ডারের নোটিস চালু হয়েছে');
+    knownOrderStatus=null; pollCustOrders(); // নতুন করে অবস্থা মনে রেখে শুরু
+  }else toast('অর্ডারের নোটিস বন্ধ হয়েছে');
+};
+
 renderAccount();
+startCustNoticePolling();
 
 // checkout
 function renderCheckout(){
@@ -1400,6 +1486,7 @@ $('#orderForm').onsubmit=async e=>{
       vatAmount:bill.vatAmount,total:bill.total});
     if(customer&&oType==='ডেলিভারি'){customer.address=f.get('address'); if(localStorage.getItem('tw_customer'))saveCustomer(true);}
     toast('অর্ডার পাঠানো হয়েছে! অর্ডার নং: '+d.id+' • সর্বমোট: '+money(d.total));
+    if(customer){ if(knownOrderStatus===null) knownOrderStatus={}; knownOrderStatus[String(d.id)]='নতুন'; }
     cart={}; renderMenu(); renderCartbar(); e.target.reset(); updOrderType();
     $('#checkoutModal').classList.remove('on');
   }catch(err){ toast(err.message); }
@@ -2089,6 +2176,12 @@ function renderSettings(){
     '<div><label>বন্ধের সময়</label><input id="setShopClose" type="time" value="'+esc(st.shopCloseTime||'19:00')+'"></div></div>'+
     '<div class="hint">Bangladesh সময় অনুযায়ী। Customer শুধু এই সময়ে order/booking করতে পারবে। বন্ধের সময় খোলার আগের হইলে রাত পার হইয়া খোলা থাকবে (যেমন ১০:০০ – ০২:০০)।</div>'+
     '<button class="btn" id="saveShopHoursBtn">সময় Save করুন</button></div>'+
+    '<div class="glass menuform"><h2 style="margin:0">🔔 অর্ডার নোটিফিকেশন</h2>'+
+    '<div class="setrow"><span>অর্ডার নোটিফিকেশন ভাইব্রেশন</span>'+
+    '<button class="btn small" type="button" id="vibrateToggle">চালু</button></div>'+
+    '<div class="dlabel" style="margin-top:14px">🎵 অর্ডারের রিংটোন</div>'+
+    '<div id="ringOptions"></div>'+
+    '<div class="hint">নতুন অর্ডার আসলে রিং বাজতেই থাকবে — অর্ডার রিসিভ করলেই বন্ধ হবে। (মালিক/ক্যাশিয়ার প্যানেল খোলা থাকতে হবে) এই setting শুধু এই ফোনে থাকে।</div></div>'+
     '<div class="glass menuform"><h2 style="margin:0">🧾 ভ্যাট (VAT)</h2>'+
     '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="setVatOn" '+(st.vatEnabled?'checked':'')+' style="width:auto"> ভ্যাট চালু করুন</label>'+
     '<div class="grid2"><div><label>ভ্যাটের হার</label><select id="setVatRateSel">'+rateOpts+'<option value="custom">নিজে লিখবো…</option></select></div>'+
@@ -2111,6 +2204,7 @@ function renderSettings(){
     '<div class="hint">ছাড় বন্ধ থাকলে customer ছাড়ের কিছুই দেখতে পাবে না। POS counter-এ আপনি সবসময় নিজে % বা টাকায় ছাড় দিতে পারবেন।</div>'+
     '<div id="setPreview" class="hint"></div>'+
     '<button class="btn" id="saveSettingsBtn">Setting Save করুন</button></div>';
+  renderNotifySettings(); // রিংটোন/ভাইব্রেশন control শুধু মালিক প্যানেলেই render হয়
 
   const read=()=>({
     vatEnabled:$('#setVatOn').checked,
