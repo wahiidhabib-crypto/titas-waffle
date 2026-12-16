@@ -185,6 +185,10 @@ transition:transform .25s ease,opacity .25s ease;white-space:nowrap}
 border-top-color:#4a148c;flex:none}
 #ptr.refreshing .spin{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
+/* login/PIN submit-এর loading spinner */
+.btn.loading{opacity:1;cursor:wait;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btnspin{width:18px;height:18px;border-radius:50%;flex:none;
+border:3px solid rgba(46,10,78,.25);border-top-color:currentColor;animation:ptrspin .7s linear infinite}
 .shopstatus{text-align:center;font-weight:700}
 .shopstatus.open{background:rgba(20,120,70,.35);border-color:rgba(80,255,170,.55)}
 .shopstatus.closed{background:rgba(140,25,25,.40);border-color:rgba(255,110,110,.6)}
@@ -715,6 +719,18 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const configured = () => API_URL.startsWith('https://script.google.com/');
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3400); }
+// submit button-এ loading spinner: double tap বন্ধ, শেষে আগের লেখা ফিরে আসে
+function setBtnLoading(btn,on){
+  if(!btn) return;
+  if(on){
+    if(btn.disabled) return;
+    btn.dataset.origHtml=btn.innerHTML; btn.disabled=true; btn.classList.add('loading');
+    btn.innerHTML='<span class="btnspin"></span><span class="l-bn">অপেক্ষা করুন...</span><span class="l-en">Please wait...</span>';
+  }else{
+    btn.disabled=false; btn.classList.remove('loading');
+    if(btn.dataset.origHtml!=null){ btn.innerHTML=btn.dataset.origHtml; delete btn.dataset.origHtml; }
+  }
+}
 
 // ---------- button sound (ছোট digital/robotic click, Web Audio — বাইরের file নেই) ----------
 let audioCtx=null, lastClickAt=0;
@@ -1295,16 +1311,18 @@ $('#tabRegister').onclick=()=>{ $('#loginForm').style.display='none'; $('#regist
   $('#tabRegister').className='btn small'; $('#tabLogin').className='btn small ghost'; };
 $('#registerForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
+  const btn=e.target.querySelector('button[type=submit]'); setBtnLoading(btn,true);
   try{ const d=await api({action:'registerCustomer',name:f.get('name'),mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(true);
     toast('Account খোলা হয়েছে!'); renderAccount(); knownOrderStatus=null; pollCustOrders(); afterLoginGo();
-  }catch(err){ toast(err.message); } };
+  }catch(err){ toast(err.message); } finally{ setBtnLoading(btn,false); } };
 $('#loginForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
+  const btn=e.target.querySelector('button[type=submit]'); setBtnLoading(btn,true);
   try{ const d=await api({action:'loginCustomer',mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(!!f.get('remember'));
     toast('Login হয়েছে!'); renderAccount(); knownOrderStatus=null; pollCustOrders(); afterLoginGo();
-  }catch(err){ toast(err.message); } };
+  }catch(err){ toast(err.message); } finally{ setBtnLoading(btn,false); } };
 $('#customerLogout').onclick=()=>{ customer=null; knownOrderStatus=null; localStorage.removeItem('tw_customer');
   renderAccount(); toast('Logout হয়েছে'); };
 $('#myOrdersRefresh').onclick=()=>loadMyOrders();
@@ -1570,9 +1588,11 @@ function parseItems(text){
 // ---------- owner ----------
 $('#pinForm').onsubmit=async e=>{
   e.preventDefault(); ownerPin=new FormData(e.target).get('pin');
+  const btn=e.target.querySelector('button[type=submit]'); setBtnLoading(btn,true);
   try{ await api({action:'login',pin:ownerPin,role:panelRole});
-    sessionStorage.setItem('tw_pin',ownerPin); sessionStorage.setItem('tw_role',panelRole); loadAdmin(); }
+    sessionStorage.setItem('tw_pin',ownerPin); sessionStorage.setItem('tw_role',panelRole); await loadAdmin(); }
   catch(err){ toast(err.message); }
+  finally{ setBtnLoading(btn,false); }
 };
 $('#logoutBtn').onclick=()=>{ stopRinging(); seenOrderIds=null; ownerPin=''; sessionStorage.removeItem('tw_pin'); sessionStorage.removeItem('tw_role');
   $('#ownerBody').style.display='none'; $('#pinForm').style.display='none';
