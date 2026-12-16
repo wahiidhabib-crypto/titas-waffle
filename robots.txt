@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wahiidhabib-crypto.github.io/titas-waffle/sitemap.xml
