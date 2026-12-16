@@ -22,7 +22,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Serif+Bengali:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Noto+Serif+Bengali:wght@700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--purple:#2e0a4e;--purple2:#4a148c;--gold:#c98a1b;--glass:rgba(255,255,255,.14);--glass2:rgba(255,255,255,.92)}
@@ -822,7 +822,7 @@ function checkNewOrders(orders){
   if(ringingIds.size) startRinging(); else if(ringTimer) stopRinging(); else updateRingBanner();
 }
 async function pollOrders(){
-  if(orderPollBusy||!ownerPin||!admin) return;
+  if(orderPollBusy||!ownerPin||!admin||document.hidden) return; // hidden থাকলে poll বন্ধ, সামনে এলেই আবার check
   if(document.querySelector('#ownerBody').style.display==='none') return;
   orderPollBusy=true;
   try{
@@ -836,6 +836,7 @@ function startOrderPolling(){
   if(orderPollTimer) return;
   orderPollTimer=setInterval(pollOrders,20000);
 }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pollOrders(); });
 function renderNotifySettings(){
   const vt=document.querySelector('#vibrateToggle');
   if(vt){ vt.textContent=notifyCfg.vibrate?'চালু / On':'বন্ধ / Off';
@@ -1157,18 +1158,29 @@ async function api(payload){
   if(!data.ok) throw new Error(data.error || 'সমস্যা হয়েছে');
   return data;
 }
-async function loadMenu(){ let menuChanged=false;
+let loadMenuPromise=null;
+function loadMenu(){
+  if(loadMenuPromise) return loadMenuPromise; // একই সময়ে দুইবার server call নয়
+  loadMenuPromise=(async()=>{ let menuChanged=false, settingsChanged=false;
   try{ const c=JSON.parse(localStorage.getItem('tw_menu_cache')||'null');
-    if(c&&c.menu&&c.menu.length){ menu=c.menu; if(c.settings){ const cs={...c.settings}; delete cs.dhakaMinutes; delete cs.shopOpen; settings={...settings,...cs}; } renderCats(); renderMenu(); } }catch(e){}
+    if(c&&c.menu&&c.menu.length){ menu=c.menu; if(c.settings){ const cs={...c.settings}; delete cs.dhakaMinutes; delete cs.shopOpen; settings={...settings,...cs}; } } }catch(e){}
+  // cache থাকলে cache, না থাকলে demo menu — server-এর জন্য না বসে সাথে সাথে দেখাও (stale-while-revalidate)
+  renderCats(); renderMenu(); renderShopStatus();
   if(configured()){
     try{ const r=await fetch(API_URL+'?action=menu'); const d=await r.json();
-      if(d.ok && d.menu.length && JSON.stringify(d.menu)!==JSON.stringify(menu)){ menu=d.menu; menuChanged=true; }
-      if(d.ok && d.settings){ settings={...settings,...d.settings}; captureShopTime(d.settings); }
-      try{ const cacheSettings={...(d.settings||{})}; delete cacheSettings.dhakaMinutes; delete cacheSettings.shopOpen; localStorage.setItem('tw_menu_cache',JSON.stringify({menu:d.menu,settings:cacheSettings})); }catch(e){} }
-    catch(e){ /* demo menu থাকে */ }
+      if(d.ok && d.menu && d.menu.length && JSON.stringify(d.menu)!==JSON.stringify(menu)){ menu=d.menu; menuChanged=true; }
+      if(d.ok && d.settings){ const strip=o=>{const x={...o};delete x.dhakaMinutes;delete x.shopOpen;return JSON.stringify(x);};
+        settingsChanged=strip({...settings,...d.settings})!==strip(settings);
+        settings={...settings,...d.settings}; captureShopTime(d.settings); }
+      if(d.ok && d.menu && d.menu.length)
+        try{ const cacheSettings={...(d.settings||{})}; delete cacheSettings.dhakaMinutes; delete cacheSettings.shopOpen; localStorage.setItem('tw_menu_cache',JSON.stringify({menu:d.menu,settings:cacheSettings})); }catch(e){} }
+    catch(e){ /* cache/demo menu থাকে */ }
   } else { $('#setupNotice').style.display='block'; }
-  renderCats();
-  if(menuChanged || !$('#menuGrid').children.length) renderMenu();
+  if(menuChanged){ renderCats(); renderMenu(); }
+  if(menuChanged||settingsChanged) renderCartbar();
+  })();
+  loadMenuPromise.finally(()=>{ loadMenuPromise=null; });
+  return loadMenuPromise;
 }
 function renderCats(){
   const cats=['সব',...new Set(menu.map(m=>m.category))];
@@ -1179,7 +1191,7 @@ function icon(m){
   const cat=(m&&m.category)||m, ic=String((m&&m.icon)||'').trim();
   const st=CAT_STYLE[cat]||CAT_STYLE['ওয়াফল'];
   if(/^https?:\/\//i.test(ic)||/^data:image\//i.test(ic))
-    return '<div class="ph" style="background:'+st[0]+'"><img src="'+esc(ic)+'" alt="" loading="lazy" onerror="this.remove()"></div>';
+    return '<div class="ph" style="background:'+st[0]+'"><img src="'+esc(ic)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div>';
   if(ic)
     return '<div class="ph" style="background:'+st[0]+'"><span class="emo">'+esc(ic)+'</span></div>';
   return '<div class="ph" style="background:'+st[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="#ffe9b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+st[1]+'"/></svg></div>';
@@ -1326,7 +1338,13 @@ $('#loginForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.t
 $('#customerLogout').onclick=()=>{ customer=null; knownOrderStatus=null; localStorage.removeItem('tw_customer');
   renderAccount(); toast('Logout হয়েছে'); };
 $('#myOrdersRefresh').onclick=()=>loadMyOrders();
-async function loadMyOrders(){
+let loadMyOrdersPromise=null;
+function loadMyOrders(){
+  if(loadMyOrdersPromise) return loadMyOrdersPromise;
+  loadMyOrdersPromise=loadMyOrdersInner().finally(()=>{ loadMyOrdersPromise=null; });
+  return loadMyOrdersPromise;
+}
+async function loadMyOrdersInner(){
   if(!customer) return;
   $('#myOrdersList').innerHTML='<p>Loading…</p>';
   try{
@@ -1589,22 +1607,45 @@ function parseItems(text){
 $('#pinForm').onsubmit=async e=>{
   e.preventDefault(); ownerPin=new FormData(e.target).get('pin');
   const btn=e.target.querySelector('button[type=submit]'); setBtnLoading(btn,true);
-  try{ await api({action:'login',pin:ownerPin,role:panelRole});
-    sessionStorage.setItem('tw_pin',ownerPin); sessionStorage.setItem('tw_role',panelRole); await loadAdmin(); }
-  catch(err){ toast(err.message); }
+  try{ // আলাদা 'login' call নয়: adminData-ই PIN যাচাই করে — এক call-এ panel খোলে
+    const ok=await loadAdmin();
+    if(ok){ sessionStorage.setItem('tw_pin',ownerPin); sessionStorage.setItem('tw_role',panelRole); }
+    else ownerPin=''; }
+  catch(err){ ownerPin=''; toast(err.message); }
   finally{ setBtnLoading(btn,false); }
 };
 $('#logoutBtn').onclick=()=>{ stopRinging(); seenOrderIds=null; ownerPin=''; sessionStorage.removeItem('tw_pin'); sessionStorage.removeItem('tw_role');
   $('#ownerBody').style.display='none'; $('#pinForm').style.display='none';
   $('#panelTitle').textContent='প্যানেল বাছুন'; $('#panelChooser').style.display='flex'; showView('owner'); };
 $('#refreshBtn').onclick=loadAdmin;
+function activeAdminTab(){
+  const b=document.querySelector('#ownerTabs [data-tab].btn.small:not(.ghost)');
+  return b?b.dataset.tab:'orders';
+}
+function renderAdminTab(tab){
+  if(!admin) return;
+  if(tab==='orders') renderOrders();
+  else if(tab==='bookings') renderBookings();
+  else if(tab==='pos') renderPOS();
+  else if(tab==='hisab') renderHisab();
+  else if(tab==='menuedit' && panelRole!=='cashier') renderMenuEdit();
+  else if(tab==='settings' && panelRole!=='cashier') renderSettings();
+}
 document.querySelectorAll('#ownerTabs [data-tab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#ownerTabs [data-tab]').forEach(x=>x.className='btn small ghost');
   b.className='btn small';
   ['orders','bookings','pos','hisab','menuedit','settings'].forEach(t=>$('#tab-'+t).style.display=t===b.dataset.tab?'block':'none');
+  renderAdminTab(b.dataset.tab); // শুধু খোলা tab-টাই render — panel খোলা fast
 });
-async function loadAdmin(){
+let loadAdminPromise=null;
+function loadAdmin(){
+  if(loadAdminPromise) return loadAdminPromise; // duplicate call (hash/startup/refresh) একটাই হবে
+  loadAdminPromise=loadAdminInner().finally(()=>{ loadAdminPromise=null; });
+  return loadAdminPromise;
+}
+async function loadAdminInner(){
   try{
+    const prevMenuJson=JSON.stringify(menu);
     admin=await api({action:'adminData',pin:ownerPin,role:panelRole});
     if(admin.menu && admin.menu.length) menu=admin.menu;
     if(admin.settings){ settings={...settings,...admin.settings}; captureShopTime(admin.settings); }
@@ -1624,11 +1665,14 @@ async function loadAdmin(){
     }
     delete dateOrdersCache[orderDate];
     checkNewOrders(admin.orders); startOrderPolling();
-    renderOrders(); renderBookings(); renderPOS(); renderHisab();
+    renderAdminTab(activeAdminTab()); // সব tab একসাথে নয় — যেটা খোলা শুধু সেটা
     if(orderDate!==dhakaToday() || (admin.orders||[]).length>=60) fetchDateOrders(orderDate);
-    if(panelRole !== 'cashier'){ renderMenuEdit(); renderSettings(); }
-    renderMenu(); renderCartbar();
-  }catch(err){ toast(err.message); }
+    if(JSON.stringify(menu)!==prevMenuJson){ renderCats(); renderMenu();
+      try{ const cs={...settings}; delete cs.dhakaMinutes; delete cs.shopOpen;
+        localStorage.setItem('tw_menu_cache',JSON.stringify({menu,settings:cs})); }catch(e){} }
+    renderCartbar();
+    return true;
+  }catch(err){ toast(err.message); return false; }
 }
 function statusBtns(type,r){
   return ['গ্রহণ করা হয়েছে','সম্পন্ন','বাতিল'].map(s=>
