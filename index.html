@@ -359,6 +359,13 @@ body:not(.panel) .card{transition:none}}
 .dlabel{margin:20px 2px 8px;color:var(--gold1);font-weight:700;font-size:14px;letter-spacing:.03em}
 .langseg{display:flex;gap:8px}
 .langseg button{flex:1}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(232,199,102,.4)}
+.ringopt{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(232,199,102,.35);cursor:pointer}
+.ringopt input{width:auto}
+.ringopt .pv{margin-left:auto}
+#ringBanner{display:none;margin:12px 0;padding:16px;border-radius:18px;background:linear-gradient(135deg,#b71c1c,#7f0000);color:#fff;text-align:center;animation:ringPulse 1s infinite}
+#ringBanner.on{display:block}
+@keyframes ringPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
 .dinfo{margin-top:20px;padding:14px;border-radius:14px;border:1px solid rgba(232,199,102,.4);
   background:rgba(255,255,255,.05);color:rgba(255,246,224,.92);font-size:14.5px;line-height:1.65}
 body[data-lang="en"] .l-bn{display:none}
@@ -486,6 +493,11 @@ body:not([data-lang="en"]) .l-en{display:none}
       <button class="btn" type="submit">ঢুকুন</button>
     </form>
     <div id="ownerBody" style="display:none">
+      <div id="ringBanner" role="alert">
+        <div style="font-size:20px;font-weight:800">🔔 <span class="l-bn">নতুন অর্ডার আসছে!</span><span class="l-en">New order!</span></div>
+        <div id="ringBannerInfo" style="margin:6px 0 12px"></div>
+        <button class="btn" type="button" id="ringReceiveBtn">✅ অর্ডার রিসিভ করুন</button>
+      </div>
       <div class="tabs" id="ownerTabs">
         <button class="btn small" data-tab="orders">অর্ডার</button>
         <button class="btn small ghost" data-tab="bookings">বুকিং</button>
@@ -523,11 +535,19 @@ body:not([data-lang="en"]) .l-en{display:none}
     <button class="dlink" type="button" data-dlink="booking">🪑 <span class="l-bn">টেবিল বুকিং</span><span class="l-en">Table Booking</span></button>
     <button class="dlink" type="button" data-dlink="account">👤 <span class="l-bn">আমার অ্যাকাউন্ট</span><span class="l-en">My Account</span></button>
     <button class="dlink" type="button" data-dlink="about">💛 <span class="l-bn">আমাদের কথা (About Us)</span><span class="l-en">About Us</span></button>
-    <div class="dlabel">🌐 <span class="l-bn">ভাষা / Language</span><span class="l-en">Language / ভাষা</span></div>
+    <div class="dlabel">⚙️ <span class="l-bn">সেটিংস</span><span class="l-en">Settings</span></div>
+    <div class="dlabel" style="margin-top:8px">🌐 <span class="l-bn">ভাষা / Language</span><span class="l-en">Language / ভাষা</span></div>
     <div class="langseg">
       <button class="btn small" type="button" id="langBn">বাংলা</button>
       <button class="btn small ghost" type="button" id="langEn">English</button>
     </div>
+    <div class="setrow">
+      <span>🔔 <span class="l-bn">অর্ডার নোটিফিকেশন ভাইব্রেশন</span><span class="l-en">Order notification vibration</span></span>
+      <button class="btn small" type="button" id="vibrateToggle">চালু</button>
+    </div>
+    <div class="dlabel" style="margin-top:14px">🎵 <span class="l-bn">অর্ডারের রিংটোন</span><span class="l-en">Order ringtone</span></div>
+    <div id="ringOptions"></div>
+    <p class="hint"><span class="l-bn">নতুন অর্ডার আসলে রিং বাজতেই থাকবে — অর্ডার রিসিভ করলেই বন্ধ হবে। (মালিক/ক্যাশিয়ার প্যানেল খোলা থাকতে হবে)</span><span class="l-en">A new order rings until you receive it. (Keep the owner/cashier panel open)</span></p>
     <div class="dinfo">
       <span class="l-bn">📍 করিকান্দি বাজার, তিতাস, কুমিল্লা<br>🕖 প্রতিদিন সকাল ৭টা – সন্ধ্যা ৭টা</span>
       <span class="l-en">📍 Karikandi Bazar, Titas, Cumilla<br>🕖 Open daily, 7 AM – 7 PM</span>
@@ -715,6 +735,110 @@ document.addEventListener('click',e=>{
   const b=e.target && e.target.closest ? e.target.closest('button') : null;
   if(b && !b.disabled) playClick();
 },true);
+
+// ---------- অর্ডার নোটিফিকেশন: রিং + ভাইব্রেশন (Settings ☰ মেনুতে; localStorage-এ থাকে) ----------
+const RINGTONES={
+  classic:{bn:'ক্লাসিক রিং',en:'Classic ring',notes:[[880,0,.18],[880,.25,.18],[1174,.5,.3]],cycle:1200},
+  bell:{bn:'ঘণ্টা',en:'Bell',notes:[[1568,0,.5],[1568,.6,.5]],cycle:1500},
+  melody:{bn:'সুরেলা',en:'Melody',notes:[[659,0,.16],[784,.18,.16],[988,.36,.16],[1319,.54,.32]],cycle:1300},
+  alarm:{bn:'অ্যালার্ম',en:'Alarm',notes:[[1046,0,.14],[784,.18,.14],[1046,.36,.14],[784,.54,.14]],cycle:1000},
+  soft:{bn:'নরম টোন',en:'Soft tone',notes:[[523,0,.35],[659,.4,.35]],cycle:1400}
+};
+let notifyCfg={vibrate:true,ring:'classic'};
+try{ const c=JSON.parse(localStorage.getItem('tw_notify')||'null');
+  if(c){ notifyCfg.vibrate=c.vibrate!==false; if(RINGTONES[c.ring]) notifyCfg.ring=c.ring; } }catch(e){}
+function saveNotifyCfg(){ try{ localStorage.setItem('tw_notify',JSON.stringify(notifyCfg)); }catch(e){} }
+function playRingOnce(ringId){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    if(!audioCtx) audioCtx=new AC();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const rt=RINGTONES[ringId]||RINGTONES.classic, t0=audioCtx.currentTime+0.02;
+    rt.notes.forEach(n=>{
+      const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.type='sine'; osc.frequency.value=n[0];
+      gain.gain.setValueAtTime(0.0001,t0+n[1]);
+      gain.gain.exponentialRampToValueAtTime(0.22,t0+n[1]+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001,t0+n[1]+n[2]);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0+n[1]); osc.stop(t0+n[1]+n[2]+0.05);
+    });
+  }catch(e){}
+}
+let ringTimer=null, vibTimer=null, ringingIds=new Set();
+function startRinging(){
+  if(ringTimer) return;
+  const cycle=()=>{ playRingOnce(notifyCfg.ring);
+    if(notifyCfg.vibrate && navigator.vibrate) navigator.vibrate([350,150,350]); };
+  cycle();
+  ringTimer=setInterval(cycle,(RINGTONES[notifyCfg.ring]||RINGTONES.classic).cycle);
+  updateRingBanner();
+}
+function stopRinging(){
+  if(ringTimer){ clearInterval(ringTimer); ringTimer=null; }
+  if(navigator.vibrate) navigator.vibrate(0);
+  ringingIds.clear(); updateRingBanner();
+}
+function updateRingBanner(){
+  const b=document.querySelector('#ringBanner'); if(!b) return;
+  b.classList.toggle('on',ringingIds.size>0);
+  const info=document.querySelector('#ringBannerInfo');
+  if(info) info.textContent=ringingIds.size?('অর্ডার নং: '+[...ringingIds].join(', ')):'';
+}
+// panel খোলা থাকলে প্রতি ২০ সেকেন্ডে নতুন অর্ডার check; 'নতুন' অবস্থার অর্ডার রিসিভ না করা পর্যন্ত রিং
+let seenOrderIds=null, orderPollTimer=null, orderPollBusy=false;
+function checkNewOrders(orders){
+  const fresh=(orders||[]).filter(r=>String(r['অবস্থা'])==='নতুন');
+  if(seenOrderIds===null){ // panel খোলার সময় আগের 'নতুন' অর্ডার থাকলেও রিং হবে
+    seenOrderIds=new Set((orders||[]).map(r=>String(r['ID'])));
+    fresh.forEach(r=>ringingIds.add(String(r['ID'])));
+  }else{
+    fresh.forEach(r=>{ const id=String(r['ID']);
+      if(!seenOrderIds.has(id)){ seenOrderIds.add(id); ringingIds.add(id); } });
+    // রিসিভ/সম্পন্ন/বাতিল হয়ে গেলে রিং তালিকা থেকে বাদ
+    const stillNew=new Set(fresh.map(r=>String(r['ID'])));
+    [...ringingIds].forEach(id=>{ if(!stillNew.has(id)) ringingIds.delete(id); });
+  }
+  if(ringingIds.size) startRinging(); else if(ringTimer) stopRinging(); else updateRingBanner();
+}
+async function pollOrders(){
+  if(orderPollBusy||!ownerPin||!admin) return;
+  if(document.querySelector('#ownerBody').style.display==='none') return;
+  orderPollBusy=true;
+  try{
+    const d=await api({action:'adminData',pin:ownerPin,role:panelRole});
+    admin=d; checkNewOrders(d.orders);
+    if(orderDate===dhakaToday()){ delete dateOrdersCache[orderDate]; renderOrders(); }
+  }catch(e){ /* পরের poll-এ আবার চেষ্টা */ }
+  orderPollBusy=false;
+}
+function startOrderPolling(){
+  if(orderPollTimer) return;
+  orderPollTimer=setInterval(pollOrders,20000);
+}
+function renderNotifySettings(){
+  const vt=document.querySelector('#vibrateToggle');
+  if(vt){ vt.textContent=notifyCfg.vibrate?'চালু / On':'বন্ধ / Off';
+    vt.className='btn small'+(notifyCfg.vibrate?'':' ghost'); }
+  const box=document.querySelector('#ringOptions'); if(!box) return;
+  box.innerHTML=Object.keys(RINGTONES).map(id=>{
+    const r=RINGTONES[id];
+    return '<label class="ringopt"><input type="radio" name="ringtone" value="'+id+'"'+
+      (notifyCfg.ring===id?' checked':'')+'><span class="l-bn">'+r.bn+'</span><span class="l-en">'+r.en+'</span>'+
+      '<button class="btn small ghost pv" type="button" data-ring-preview="'+id+'">▶ <span class="l-bn">শুনুন</span><span class="l-en">Play</span></button></label>';
+  }).join('');
+  box.querySelectorAll('input[name="ringtone"]').forEach(x=>x.onchange=()=>{
+    notifyCfg.ring=x.value; saveNotifyCfg(); playRingOnce(x.value);
+    if(ringTimer){ stopRingingKeep(); startRinging(); }
+  });
+  box.querySelectorAll('[data-ring-preview]').forEach(b=>b.onclick=e=>{
+    e.preventDefault(); playRingOnce(b.dataset.ringPreview);
+    if(notifyCfg.vibrate && navigator.vibrate) navigator.vibrate(200);
+  });
+}
+function stopRingingKeep(){ // রিংটোন বদলালে timer reset, কিন্তু ringing তালিকা থাকে
+  if(ringTimer){ clearInterval(ringTimer); ringTimer=null; }
+}
 
 // double-submit protection flags
 let orderSubmitting=false, posSubmitting=false, tenderSubmitting=false;
@@ -956,6 +1080,19 @@ document.querySelectorAll('[data-dlink]').forEach(b=>b.onclick=()=>{
 });
 $('#langBn').onclick=()=>setLang('bn');
 $('#langEn').onclick=()=>setLang('en');
+$('#vibrateToggle').onclick=()=>{ notifyCfg.vibrate=!notifyCfg.vibrate; saveNotifyCfg();
+  renderNotifySettings(); if(notifyCfg.vibrate && navigator.vibrate) navigator.vibrate(200); };
+renderNotifySettings();
+$('#ringReceiveBtn').onclick=async()=>{
+  const ids=[...ringingIds]; if(!ids.length) return;
+  const btn=$('#ringReceiveBtn'); btn.disabled=true;
+  try{
+    for(const id of ids)
+      await api({action:'setStatus',pin:ownerPin,role:panelRole,type:'order',id,status:'গ্রহণ করা হয়েছে'});
+    stopRinging(); toast('অর্ডার রিসিভ করা হয়েছে'); loadAdmin();
+  }catch(err){ toast(err.message); }
+  btn.disabled=false;
+};
 
 // falling leaves
 (function(){ const box=$('#leaves'); for(let i=0;i<8;i++){ const l=document.createElement('div'); l.className='leaf';
@@ -1054,6 +1191,7 @@ document.addEventListener('click',e=>{
   const inc=e.target.closest?e.target.closest('[data-inc]'):null;
   const dec=e.target.closest?e.target.closest('[data-dec]'):null;
   if(inc && $('#menuGrid').contains(inc)){ const id=inc.dataset.inc;
+    if(!customer){ requireLogin({add:id}); return; }
     cart[id]=(cart[id]||0)+1; updateCtrl(id); renderCartbar(); }
   else if(dec && $('#menuGrid').contains(dec)){ const id=dec.dataset.dec;
     cart[id]--; if(cart[id]<=0)delete cart[id]; updateCtrl(id); renderCartbar(); }
@@ -1066,8 +1204,20 @@ function renderCartbar(){
   const sub=cartTotal(cart), bill=calcBill(sub,customerDiscount(sub).amount);
   $('#cartInfo').textContent=n+'টি আইটেম • '+money(bill.total);
 }
+let pendingAfterLogin=null; // login-এর পর যেখানে ফিরবে: {view:'booking'} বা {add:'itemId'}
+function requireLogin(pending){
+  pendingAfterLogin=pending;
+  toast('আগে Login করুন, অথবা নতুন account খুলুন');
+  showView('account');
+}
+function afterLoginGo(){
+  const p=pendingAfterLogin; pendingAfterLogin=null;
+  if(p && p.add){ cart[p.add]=(cart[p.add]||0)+1; showView('menu'); renderMenu(); renderCartbar(); }
+  else if(p && p.view) showView(p.view);
+  else showView('menu');
+}
 function showView(v){
-  if((v==='menu'||v==='booking') && !(typeof customer!=='undefined' && customer)) v='account';
+  if(v==='booking' && !(typeof customer!=='undefined' && customer)){ requireLogin({view:'booking'}); return; }
   ['menu','booking','account','about','owner'].forEach(x=>$('#view-'+x).classList.toggle('on',x===v));
   updateTheme(v);
   $('#navMenu').className='btn'+(v==='menu'?'':' ghost');
@@ -1119,8 +1269,8 @@ function saveCustomer(remember){
   else localStorage.removeItem('tw_customer');
 }
 function renderAccount(){
-  $('#navMenu').style.display=customer?'':'none'; $('#navBooking').style.display=customer?'':'none';
-  if(!customer && location.hash!=='#malik' && location.hash!=='#cashier') showView('account');
+  // login ছাড়াই menu দেখা যাবে; login লাগবে শুধু cart-এ যোগ / booking-এ
+  $('#navMenu').style.display=''; $('#navBooking').style.display='';
   $('#accountGuest').style.display=customer?'none':'block';
   $('#accountBody').style.display=customer?'block':'none';
   if(customer){ $('#accountName').textContent=customer.name||'আমার অ্যাকাউন্ট';
@@ -1143,13 +1293,13 @@ $('#registerForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
   try{ const d=await api({action:'registerCustomer',name:f.get('name'),mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(true);
-    toast('Account খোলা হয়েছে!'); renderAccount(); showView('menu');
+    toast('Account খোলা হয়েছে!'); renderAccount(); afterLoginGo();
   }catch(err){ toast(err.message); } };
 $('#loginForm').onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target);
   const mobile=normalizeMobile(f.get('mobile')), pin=String(f.get('pin')||'');
   try{ const d=await api({action:'loginCustomer',mobile,pin});
     customer={mobile:d.mobile,name:d.name,pin}; saveCustomer(!!f.get('remember'));
-    toast('Login হয়েছে!'); renderAccount(); showView('menu');
+    toast('Login হয়েছে!'); renderAccount(); afterLoginGo();
   }catch(err){ toast(err.message); } };
 $('#customerLogout').onclick=()=>{ customer=null; localStorage.removeItem('tw_customer');
   renderAccount(); toast('Logout হয়েছে'); };
@@ -1333,7 +1483,7 @@ $('#pinForm').onsubmit=async e=>{
     sessionStorage.setItem('tw_pin',ownerPin); sessionStorage.setItem('tw_role',panelRole); loadAdmin(); }
   catch(err){ toast(err.message); }
 };
-$('#logoutBtn').onclick=()=>{ ownerPin=''; sessionStorage.removeItem('tw_pin'); sessionStorage.removeItem('tw_role');
+$('#logoutBtn').onclick=()=>{ stopRinging(); seenOrderIds=null; ownerPin=''; sessionStorage.removeItem('tw_pin'); sessionStorage.removeItem('tw_role');
   $('#ownerBody').style.display='none'; $('#pinForm').style.display='none';
   $('#panelTitle').textContent='প্যানেল বাছুন'; $('#panelChooser').style.display='flex'; showView('owner'); };
 $('#refreshBtn').onclick=loadAdmin;
@@ -1362,6 +1512,7 @@ async function loadAdmin(){
         $('#tab-'+t).style.display=t==='orders'?'block':'none');
     }
     delete dateOrdersCache[orderDate];
+    checkNewOrders(admin.orders); startOrderPolling();
     renderOrders(); renderBookings(); renderPOS(); renderHisab();
     if(orderDate!==dhakaToday() || (admin.orders||[]).length>=60) fetchDateOrders(orderDate);
     if(panelRole !== 'cashier'){ renderMenuEdit(); renderSettings(); }
@@ -1375,7 +1526,10 @@ function statusBtns(type,r){
 function bindStatus(){
   document.querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{
     if(b.disabled) return; b.disabled=true;
-    try{ await api({action:'setStatus',pin:ownerPin,role:panelRole,type:b.dataset.type,id:b.dataset.id,status:b.dataset.status}); loadAdmin(); }
+    try{ await api({action:'setStatus',pin:ownerPin,role:panelRole,type:b.dataset.type,id:b.dataset.id,status:b.dataset.status});
+      if(b.dataset.type==='order'){ ringingIds.delete(String(b.dataset.id));
+        if(!ringingIds.size && ringTimer) stopRinging(); else updateRingBanner(); }
+      loadAdmin(); }
     catch(err){ toast(err.message); b.disabled=false; }
   });
 }
